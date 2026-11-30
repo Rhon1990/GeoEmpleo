@@ -193,7 +193,7 @@ export async function runDaily(options:RunOptions) {
             : sourceId==='tragsa-oficial'
               ? await fetchTragsaOffers(checkedAt,national?.resolveCity??(()=>null),options.fetchImpl)
             : sourceId==='manpower-oficial'
-              ? await fetchManpowerOffers(checkedAt,options.fetchImpl)
+              ? await fetchManpowerOffers(checkedAt,options.fetchImpl,national?.resolveCity??(()=>null))
             : sourceId==='successfactors-clece'
               ? await fetchCleceOffers(checkedAt,national?.resolveCity??(()=>null),options.fetchImpl)
             : sourceId==='bizneo-domusvi'
