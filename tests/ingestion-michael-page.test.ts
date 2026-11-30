@@ -71,3 +71,36 @@ test('Michael Page valida título, siguiente enlace y límite de páginas',()=>{
  assert.throws(()=>parseMichaelPageListing(page(card(7143030),31,1).replace('Página 2','Página 3'),1),/Título/);
  assert.throws(()=>parseMichaelPageListing(page(card(7143000),4501),0),/Total/);
 });
+
+test('Michael Page descarta países ajenos y ciudades extranjeras no verificadas',async()=>{
+ const html=page(card(7143000,'Madrid')+card(7143001,'Dublín, Irlanda')+card(7143002,'Dublín')+card(7143003,'España'),4);
+ const madrid={city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',location:null};
+ const jobs=await fetchMichaelPageOffers(checkedAt,city=>city==='Madrid'?madrid:null,
+  (async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.deepEqual(jobs.map(job=>job.id),['MICHAEL-PAGE-JN-112026-7143000','MICHAEL-PAGE-JN-112026-7143003']);
+ assert.equal(jobs[1]?.location,null);
+});
+
+test('Michael Page no sitúa ubicaciones múltiples aunque el resolvedor admita una coincidencia',async()=>{
+ const html=page(card(7143000,'Madrid/Barcelona, Madrid'),1);
+ const resolved={city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',location:{point:[-3.7,40.4] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org',sourceUpdatedAt:null,note:'Aproximada'}};
+ const jobs=await fetchMichaelPageOffers(checkedAt,city=>['Madrid','Barcelona','Madrid/Barcelona'].includes(city)?resolved:null,
+  (async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.equal(jobs.length,1);
+ assert.equal(jobs[0]?.location,null);
+});
+
+test('Michael Page no reintenta inmediatamente una respuesta 429',async()=>{
+ let requests=0;
+ await assert.rejects(()=>fetchMichaelPageOffers(checkedAt,()=>null,
+  (async()=>{requests++;return new Response('',{status:429,headers:{'content-type':'text/html'}})}) as typeof fetch),/limitó|429/i);
+ assert.equal(requests,1);
+});
+
+test('Michael Page conserva comunidades españolas cuyo nombre contiene y',async()=>{
+ const html=page(card(7143000,'Castilla y León'),1);
+ const jobs=await fetchMichaelPageOffers(checkedAt,()=>null,
+  (async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.equal(jobs.length,1);
+ assert.equal(jobs[0]?.location,null);
+});

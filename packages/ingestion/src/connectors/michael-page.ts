@@ -1,6 +1,6 @@
 import type {PublicJob} from '../model.ts';
 import {fetchHtml,retryTransient} from '../http.ts';
-import {canonicalSpanishProvince} from '../national-geography.ts';
+import {canonicalSpanishProvince,listSpanishProvinces} from '../national-geography.ts';
 import {dateInSpain} from '../normalize.ts';
 import type {CityResolver} from './bizneo.ts';
 import {attribute,descendants,documentOf,hasClass,textOf} from './html-dom.ts';
@@ -56,14 +56,29 @@ export function parseMichaelPageListing(html:string,expectedPage:number):Michael
  return {total,offers};
 }
 
-function isExplicitlyInternational(location:string):boolean {
- return /\b(?:Portugal|Francia|France|Italia|Italy|Alemania|Germany|Reino Unido|United Kingdom|Andorra|Polonia|Poland|Países Bajos|Netherlands|Estados Unidos|United States)\b/i.test(location)||/^(?:Europa|Europe)$/i.test(location.trim());
+function normalized(value:string):string {
+ return value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').trim();
+}
+
+const spanishRegions=new Set(listSpanishProvinces().map(province=>normalized(province.region)));
+
+function isSpanishLocation(location:string,resolveCity:CityResolver):boolean {
+ const whole=normalized(location);
+ if(whole==='espana'||spanishRegions.has(whole)||canonicalSpanishProvince(location)!==null) return true;
+ const parts=location.split(/[,;/]|\s+y\s+/i).map(part=>part.trim()).filter(Boolean);
+ if(!parts.length) return false;
+ return parts.every(part=>{
+  const key=normalized(part);
+  return key==='espana'||spanishRegions.has(key)||canonicalSpanishProvince(part)!==null||
+   resolveCity(part)!==null||(/ ciudad$/i.test(part)&&resolveCity(part.replace(/ ciudad$/i,''))!==null);
+ });
 }
 
 function adaptOffer(offer:MichaelPageOffer,checkedAt:string,resolveCity:CityResolver):PublicJob {
  const parts=offer.location.split(',').map(part=>part.trim()).filter(Boolean);
  if(/^Espa(?:ña|na)$/i.test(parts.at(-1)??'')) parts.pop();
- const province=parts.length===2?canonicalSpanishProvince(parts[1]!):null;
+ const multiple=/[;/]|\s+y\s+/i.test(offer.location);
+ const province=!multiple&&parts.length===2?canonicalSpanishProvince(parts[1]!):null;
  const resolved=province?resolveCity(parts[0]!,province.name):null;
  const coherent=resolved!==null&&resolved.province===province?.name;
  return {
@@ -79,20 +94,30 @@ function adaptOffer(offer:MichaelPageOffer,checkedAt:string,resolveCity:CityReso
  };
 }
 
+function fetchPage(url:string,fetchImpl:typeof fetch):Promise<string> {
+ return retryTransient(async()=>{
+  try {return await fetchHtml(url,{fetchImpl,maxBytes:1_000_000});}
+  catch(error) {
+   if(error instanceof Error&&error.message==='HTTP 429') throw new TypeError('Michael Page limitó las peticiones (HTTP 429)');
+   throw error;
+  }
+ });
+}
+
 export async function fetchMichaelPageOffers(checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
- const first=parseMichaelPageListing(await retryTransient(()=>fetchHtml(michaelPageListingUrl,{fetchImpl,maxBytes:1_000_000})),0);
+ const first=parseMichaelPageListing(await fetchPage(michaelPageListingUrl,fetchImpl),0);
  const totalPages=Math.ceil(first.total/pageSize);
  const offers=[...first.offers];
  const ids=new Set(offers.map(offer=>offer.id));
  for(let index=1;index<totalPages;index++) {
   if(fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1_500));
   const url=new URL(michaelPageListingUrl);url.searchParams.set('page',String(index));
-  const current=parseMichaelPageListing(await retryTransient(()=>fetchHtml(url.href,{fetchImpl,maxBytes:1_000_000})),index);
+  const current=parseMichaelPageListing(await fetchPage(url.href,fetchImpl),index);
   if(current.total!==first.total) throw new TypeError('Total Michael Page cambió entre páginas');
   for(const offer of current.offers) {
    if(ids.has(offer.id)) continue;
    ids.add(offer.id);offers.push(offer);
   }
  }
- return offers.filter(offer=>!isExplicitlyInternational(offer.location)).map(offer=>adaptOffer(offer,checkedAt,resolveCity));
+ return offers.filter(offer=>isSpanishLocation(offer.location,resolveCity)).map(offer=>adaptOffer(offer,checkedAt,resolveCity));
 }
