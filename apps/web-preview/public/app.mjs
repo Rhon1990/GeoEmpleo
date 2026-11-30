@@ -484,7 +484,7 @@ function renderDetail(call) {
   body.append(brandHeader,title,detailActions(call,presentation),facts);
   const ageWarning=offerAgeWarning(call);
   if(ageWarning)body.append(element('p',ageWarning,'offer-age-warning'));
-  body.append(element('h3','Texto del anuncio publicado'));
+  body.append(element('h3',presentation.paragraphHeading));
   for (const paragraph of call.paragraphs) body.append(element('p', paragraph, 'source-paragraph'));
   body.append(element('p',presentation.note, 'detail-note'));
   body.append(element('p', `${call.id} · Fuente: ${presentation.source}. ${presentation.provenance}`, 'detail-provenance'));

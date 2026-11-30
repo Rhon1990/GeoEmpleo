@@ -41,6 +41,7 @@ Estos archivos se sirven desde GeoEmpleo360 para evitar peticiones de imagen a t
 | `mercadona.svg` | Mercadona | [Logotipo de cabecera del portal oficial de empleo](https://mercadona.avature.net/es_ES/Careers/SearchJobs/?2307=243&2307_format=2105&listFilterMode=1&jobRecordsPerPage=6) |
 | `acciona.svg` | Acciona | [Logotipo servido por la web oficial](https://www.acciona.com/es/nuestro-proposito/trabaja-con-nosotros/ofertas-empleo) |
 | `elecnor.png` | Elecnor | [Logotipo oficial de la web corporativa](https://www.elecnor.com/storage/media/files/shares/elecnor-logo2.png) |
+| `michael-page.svg` | Michael Page | [Logotipo de cabecera del portal oficial](https://www.michaelpage.es/themes/custom/mp_theme/logo.svg); uso autorizado según confirmación del usuario del 30/11/2026 |
 
 | `repsol.jpg` | Repsol | [Logo del portal oficial Workday](https://repsol.wd3.myworkdayjobs.com/es/Repsol/assets/logo) |
 | `ey.png` | EY | [Logo del pie del portal oficial](https://rmkcdn.successfactors.com/bcfdbc8a/0a1dfed5-03a4-4716-957c-0.png) |

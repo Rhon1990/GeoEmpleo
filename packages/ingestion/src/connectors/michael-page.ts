@@ -11,7 +11,7 @@ const pageSize=30;
 const maxPages=150;
 
 interface MichaelPageOffer {id:string;title:string;location:string;url:string}
-export interface MichaelPageListing {total:number;offers:MichaelPageOffer[];hasNext:boolean}
+export interface MichaelPageListing {total:number;offers:MichaelPageOffer[];hasNext:boolean;rows:number}
 
 function detailUrl(raw:string):{id:string;url:string} {
  const url=new URL(raw,michaelPageListingUrl);
@@ -34,7 +34,8 @@ export function parseMichaelPageListing(html:string,expectedPage:number):Michael
  const titleText=title?textOf(title):'';
  if(expectedPage>0&&!new RegExp(`\\(Página ${expectedPage+1}\\)`).test(titleText))
   throw new TypeError('Título de página Michael Page inválido');
- const cards=descendants(document,element=>hasClass(element,'search-job-tile'));
+ const cards=descendants(document,element=>element.tagName==='li'&&hasClass(element,'views-row'))
+  .flatMap(row=>descendants(row,element=>hasClass(element,'search-job-tile')).slice(0,1));
  const nextLinks=descendants(document,element=>element.tagName==='a'&&(attribute(element,'rel')??'').split(/\s+/).includes('next'));
  if(nextLinks.length>1) throw new TypeError('Siguiente página Michael Page inválida');
  const hasNext=nextLinks.length===1;
@@ -43,19 +44,24 @@ export function parseMichaelPageListing(html:string,expectedPage:number):Michael
   if(expectedPage+1>=maxPages||new URL(attribute(nextLinks[0]!,'href')??'',michaelPageListingUrl).href!==expected.href||
     total<=(expectedPage+1)*pageSize||cards.length!==pageSize)
    throw new TypeError('Siguiente página Michael Page inválida o página incompleta');
- } else if(cards.length<1||cards.length>pageSize||expectedPage*pageSize+cards.length!==total)
+ } else if(cards.length<1||cards.length>pageSize)
   throw new TypeError('Página Michael Page final incompleta');
- const offers=cards.map(card=>{
+ const offers=cards.flatMap(card=>{
   const link=descendants(card,element=>element.tagName==='a'&&/^job-\d+$/.test(attribute(element,'id')??''))[0];
   const locationNode=descendants(card,element=>hasClass(element,'job-location'))[0];
   const title=link?textOf(link):'',location=locationNode?textOf(locationNode):'';
   if(!link||!title||!location) throw new TypeError('Oferta Michael Page incompleta');
-  const {id,url}=detailUrl(attribute(link,'href')??'');
-  return {id,title,location,url};
+  const rawUrl=attribute(link,'href')??'';
+  const candidate=new URL(rawUrl,michaelPageListingUrl);
+  // El portal aún lista alguna ficha antigua con /ref/1; carece de referencia JN estable.
+  if(candidate.protocol==='https:'&&candidate.hostname==='www.michaelpage.es'&&
+    /^\/job-detail\/[^/]+\/ref\/\d+$/.test(candidate.pathname)&&!candidate.search&&!candidate.hash) return [];
+  const {id,url}=detailUrl(rawUrl);
+  return [{id,title,location,url}];
  });
  if(new Set(offers.map(offer=>offer.id)).size!==offers.length)
   throw new TypeError('Página Michael Page duplicada');
- return {total,offers,hasNext};
+ return {total,offers,hasNext,rows:cards.length};
 }
 
 function normalized(value:string):string {
@@ -88,12 +94,12 @@ function adaptOffer(offer:MichaelPageOffer,checkedAt:string,resolveCity:CityReso
  if(/^Espa(?:ña|na)$/i.test(parts.at(-1)??'')) parts.pop();
  const multiple=/[;/]|\s+(?:y|o)\s+/i.test(offer.location);
  const province=!multiple&&parts.length===2?canonicalSpanishProvince(parts[1]!):null;
- const resolved=province?resolveCity(parts[0]!,province.name):null;
- const coherent=resolved!==null&&resolved.province===province?.name;
+ const resolved=!multiple&&parts.length===1?resolveCity(parts[0]!):province?resolveCity(parts[0]!,province.name):null;
+ const coherent=resolved!==null&&(province===null||resolved.province===province.name);
  return {
   kind:'job',sourceId:'michael-page-oficial',source:'Michael Page · intermediaria',id:`MICHAEL-PAGE-${offer.id}`,
   title:offer.title,employer:'Michael Page (intermediaria)',city:coherent&&resolved?resolved.city:offer.location,
-  province:province?.name??'Sin verificar',region:province?.region??'España',
+  province:resolved?.province??province?.name??'Sin verificar',region:resolved?.region??province?.region??'España',
   category:'otros',categoryLabel:'Otros sectores',regime:'Oferta de empleo',places:null,
   paragraphs:[`Oferta de ${offer.title} indicada en ${offer.location} por Michael Page, intermediaria.`,
    'Consulta las condiciones y presenta tu candidatura en la ficha original.'],
@@ -121,19 +127,20 @@ export async function fetchMichaelPageOffers(checkedAt:string,resolveCity:CityRe
  const offers=[...first.offers];
  const ids=new Set(offers.map(offer=>offer.id));
  let current=first;
- let rawRows=first.offers.length;
+ let rawRows=first.rows;
  for(let index=1;current.hasNext;index++) {
   if(index>=maxPages) throw new TypeError('Límite de páginas Michael Page superado');
   if(fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1_500));
   const url=new URL(michaelPageListingUrl);url.searchParams.set('page',String(index));
   current=parseMichaelPageListing(await fetchPage(url.href,fetchImpl),index);
   if(Math.abs(current.total-first.total)>allowedDrift) throw new TypeError('Variación total Michael Page excesiva');
-  rawRows+=current.offers.length;
+  rawRows+=current.rows;
   for(const offer of current.offers) {
    if(ids.has(offer.id)) continue;
    ids.add(offer.id);offers.push(offer);
   }
  }
- if(rawRows!==current.total) throw new TypeError('Captura Michael Page final incompleta');
+ if(rawRows!==current.total)
+  throw new TypeError('Captura Michael Page final incompleta');
  return offers.filter(offer=>isSpanishLocation(offer.location,resolveCity)).map(offer=>adaptOffer(offer,checkedAt,resolveCity));
 }

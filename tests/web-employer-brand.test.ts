@@ -54,6 +54,7 @@ const publicBrands={
   'mercadona-oficial':['/brands/mercadona.svg','Mercadona'],
   'acciona-oficial':['/brands/acciona.svg','Acciona'],
   'elecnor-oficial':['/brands/elecnor.png','Elecnor'],
+  'michael-page-oficial':['/brands/michael-page.svg','Michael Page'],
 };
 
 test('cada portal empresarial verificado muestra un asset local de su marca', () => {

@@ -1,5 +1,9 @@
 # GeoEmpleo360 — Contexto del proyecto
 
+## Michael Page, datos factuales — 30/11/2026
+
+La fuente `michael-page-oficial` usa el listado oficial filtrado por España y recorre cada página mediante `rel=next`. Publica solo datos básicos de la vacante y el enlace a la ficha original; identifica a Michael Page como intermediaria y no copia descripciones. El 30/11/2026 el usuario confirmó que cuenta con autorización para usar su logotipo: el SVG de cabecera oficial se sirve localmente en tarjetas y detalle, con alternativa neutra si falla. La ubicación municipal se asigna solo cuando el resolvedor nacional la confirma; los lugares amplios o múltiples no reciben punto. Como el portal cambia el total durante el recorrido, se admite una variación máxima de 0,5 % (mínimo 10 ofertas), con validación de enlaces, tamaño de páginas y recuento final. El ejecutor diario conserva siete días las fichas ausentes temporalmente y no sustituye las anteriores si falla una página. Véanse `connectors/michael-page.ts`, `registry.ts`, `runner.ts` y las pruebas de ingesta. La cifra de ofertas varía con cada consulta y debe verificarse en el reporte diario; esta nota no acredita por sí misma una publicación en producción.
+
 ## Menú de ayuda y privacidad — 28/11/2026
 
 La versión web **1.0.10** agrupa «Cómo funciona», «Privacidad» y «Acerca de», en ese orden, dentro de un menú hamburguesa con icono local Google Material Symbols. En móvil hasta 780 px se muestra solo el icono, conservando el nombre accesible. El menú se cierra al elegir una opción, tocar fuera o pulsar Escape. La guía explica búsqueda, puntos municipales aproximados, enlace al origen y límites de vigencia/cobertura. No hay franjas de presentación en la interfaz pública.

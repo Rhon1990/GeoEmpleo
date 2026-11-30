@@ -30,6 +30,7 @@ import {capgeminiListingUrl} from './connectors/capgemini.ts';
 import {elecnorListingUrl} from './connectors/elecnor-observed.ts';
 import {repsolListingUrl,pwcListingUrl,santanderListingUrl,iberdrolaListingUrl} from './connectors/workday-official.ts';
 import {primarkListingUrl} from './connectors/primark.ts';
+import {michaelPageListingUrl} from './connectors/michael-page.ts';
 
 const definitions: readonly SourceDefinition[] = [
   {
@@ -158,6 +159,8 @@ const definitions: readonly SourceDefinition[] = [
     endpoint:eulenTaleoListingUrl,licenseUrl:null},
   {id:'randstad-oficial',name:'Randstad · portal oficial',countryCode:'ES',kind:'ats',status:'active',
     endpoint:randstadListingUrl,licenseUrl:null},
+  {id:'michael-page-oficial',name:'Michael Page · intermediaria',countryCode:'ES',kind:'ats',status:'active',
+    endpoint:michaelPageListingUrl,licenseUrl:'https://www.michaelpage.es/terminos-condiciones'},
   {id:'successfactors-clece',name:'Clece · portal oficial',countryCode:'ES',kind:'ats',status:'active',
     endpoint:cleceListingUrl,licenseUrl:null},
   {id:'bizneo-domusvi',name:'DomusVi · portal oficial',countryCode:'ES',kind:'ats',status:'active',

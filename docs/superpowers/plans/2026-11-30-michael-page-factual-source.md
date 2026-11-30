@@ -8,6 +8,8 @@
 
 **Tech Stack:** Node 24, TypeScript, parse5, Node test runner, existing static catalog build.
 
+**Amendment, 30/11/2026:** Live pages report totals 2600, 2599 and 2596 in the same crawl. The user approved controlled variation with seven-day retention. For the final implementation, replace the strict cross-page equality and first-page-derived page count below with traversal through the validated `rel=next` chain, a maximum total drift of 0.5 % (minimum 10 jobs), full interior pages, a valid final page and a final raw-count check. Keep all other rejection rules. In Task 2, give this source seven-day missing retention instead of immediate removal.
+
 ---
 
 ### Task 1: Parse and capture the full Spain listing
