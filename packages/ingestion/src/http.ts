@@ -56,11 +56,17 @@ export async function fetchHtml(url:string,options:FetchOptions={}):Promise<stri
   const address=new URL(url);
   if(address.protocol!=='https:'||address.username||address.password) throw new TypeError('URL HTTPS requerida');
   const response=await (options.fetchImpl??fetch)(address,{headers:{accept:'text/html'},redirect:'error',signal:AbortSignal.timeout(options.timeoutMs??40_000)});
-  if(!response.ok) throw new Error(`HTTP ${response.status}`);
-  if(!response.headers.get('content-type')?.toLowerCase().includes('html')) throw new TypeError('La fuente no devolvió HTML');
-  const html=await response.text();
-  if(html.length>(options.maxBytes??2_000_000)) throw new TypeError('HTML demasiado grande');
-  return html;
+  if(!response.ok) {await response.body?.cancel();throw new Error(`HTTP ${response.status}`);}
+  if(!response.headers.get('content-type')?.toLowerCase().includes('html')) {await response.body?.cancel();throw new TypeError('La fuente no devolvió HTML');}
+  const maxBytes=options.maxBytes??2_000_000;
+  if(Number(response.headers.get('content-length')??0)>maxBytes) {await response.body?.cancel();throw new TypeError('HTML demasiado grande');}
+  if(!response.body) return '';
+  const reader=response.body.getReader();const chunks:Uint8Array[]=[];let size=0;
+  try {while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw new TypeError('HTML demasiado grande');}chunks.push(value);}}
+  finally {reader.releaseLock();}
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  return new TextDecoder('utf-8').decode(bytes);
 }
 export async function fetchJson(url:string,options:FetchOptions={}):Promise<unknown> {
   if(options.encoding!==undefined&&options.encoding!=='utf-8'&&options.encoding!=='windows-1252') throw new TypeError('Codificación JSON no permitida');

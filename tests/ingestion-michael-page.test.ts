@@ -121,3 +121,21 @@ test('Michael Page conserva ciudades alternativas españolas sin situarlas',asyn
  assert.equal(jobs.length,1);
  assert.equal(jobs[0]?.location,null);
 });
+
+test('Michael Page espera antes de reintentar HTTP 500 con fetch nativo',async()=>{
+ const originalFetch=globalThis.fetch;
+ let requests=0;
+ globalThis.fetch=(async()=>{
+  requests++;
+  return new Response(requests===1?'':page(card(7143000,'España'),1),{
+   status:requests===1?500:200,headers:{'content-type':'text/html'},
+  });
+ }) as typeof fetch;
+ try {
+  const started=performance.now();
+  const jobs=await fetchMichaelPageOffers(checkedAt,()=>null);
+  assert.equal(requests,2);
+  assert.equal(jobs.length,1);
+  assert.ok(performance.now()-started>=1_400,'retry nativo debe esperar al menos 1,4 s');
+ } finally {globalThis.fetch=originalFetch;}
+});

@@ -99,7 +99,9 @@ function adaptOffer(offer:MichaelPageOffer,checkedAt:string,resolveCity:CityReso
 }
 
 function fetchPage(url:string,fetchImpl:typeof fetch):Promise<string> {
+ let attempts=0;
  return retryTransient(async()=>{
+  if(attempts++>0&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1_500));
   try {return await fetchHtml(url,{fetchImpl,maxBytes:1_000_000});}
   catch(error) {
    if(error instanceof Error&&error.message==='HTTP 429') throw new TypeError('Michael Page limitó las peticiones (HTTP 429)');
