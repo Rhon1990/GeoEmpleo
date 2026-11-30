@@ -187,6 +187,18 @@ const definitions: readonly SourceDefinition[] = [
     endpoint:elecnorListingUrl,licenseUrl:null},
   {id:'ferrovial-oficial',name:'Ferrovial · portal oficial',countryCode:'ES',kind:'ats',status:'authorization_required',
     endpoint:'https://www.ferrovial.com/es-es/empleo/ofertas/',licenseUrl:'https://www.ferrovial.com/es/aviso-legal/'},
+  {id:'manpower-oficial',name:'Manpower · portal oficial',countryCode:'ES',kind:'ats',status:'authorization_required',
+    endpoint:'https://www.manpower.es/es/buscar-trabajo?page=1',licenseUrl:'https://www.manpower.es/es/terminos-y-condiciones'},
+  {id:'el-jornalero-oficial',name:'El Jornalero · portal oficial',countryCode:'ES',kind:'ats',status:'authorization_required',
+    endpoint:'https://eljornalero.es/ofertas-trabajo?page=1',licenseUrl:'https://eljornalero.es/aviso-legal'},
+  {id:'vall-companys-oficial',name:'Vall Companys · portal oficial',countryCode:'ES',kind:'ats',status:'authorization_required',
+    endpoint:'https://vallcompanys.es/personas/trabaja-con-nosotros-2/',licenseUrl:'https://vallcompanys.es/aviso-legal/'},
+  {id:'tragsa-oficial',name:'Tragsa · portal oficial',countryCode:'ES',kind:'ats',status:'authorization_required',
+    endpoint:'https://www.tragsa.es/es/equipo-humano/unete-a-nuestro-equipo/ofertas-empleo-temporal/Paginas/ofertas-especificas.aspx',licenseUrl:'https://www.tragsa.es/es/Paginas/aviso-legal.aspx'},
+  {id:'workday-barcelo',name:'Barceló Hotel Group · portal oficial',countryCode:'ES',kind:'ats',status:'candidate',
+    endpoint:'https://barcelo.wd3.myworkdayjobs.com/en-US/Barcelo_Careers',licenseUrl:'https://www.barcelo.com/es-us/informacion-general/barcelo-pro/aviso-legal/'},
+  {id:'successfactors-grupo-fuertes',name:'Grupo Fuertes · portal oficial',countryCode:'ES',kind:'ats',status:'active',
+    endpoint:'https://jobs.grupofuertes.com/search/?q=&sortColumn=referencedate&sortDirection=desc',licenseUrl:'https://jobs.grupofuertes.com/content/Aviso-Legal/?locale=es_ES'},
 ];
 
 export interface SourceRegistry {

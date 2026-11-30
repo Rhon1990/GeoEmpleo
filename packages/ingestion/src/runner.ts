@@ -37,6 +37,7 @@ import {loadElecnorObservedOffers} from './connectors/elecnor-observed.ts';
 import {fetchRepsolOffers,fetchPwcOffers,fetchWorkdayOffers,santanderBoard,iberdrolaBoard} from './connectors/workday-official.ts';
 import {fetchPrimarkOffers} from './connectors/primark.ts';
 import {fetchMichaelPageOffers} from './connectors/michael-page.ts';
+import {fetchGrupoFuertesOffers} from './connectors/grupo-fuertes.ts';
 import {successFactorsBoards} from './connectors/successfactors-boards.ts';
 import {expireFailedSource,reconcileSource} from './catalog.ts';
 import {createPlaceResolver,type PlaceResolver} from './geography.ts';
@@ -46,7 +47,7 @@ import {sourceRegistry} from './registry.ts';
 import {writeJsonAtomic} from './storage.ts';
 import type {PublicCatalog,PublicJob} from './model.ts';
 
-const implementedSourceIds=['sef-murcia','ecyl-castilla-leon','lanbide-euskadi','andalucia-entidades',...leverBoards.map(board=>board.sourceId),...bizneoBoards.filter(board=>board.status!=='paused').map(board=>board.sourceId),...successFactorsBoards.map(board=>board.sourceId),'synergie-oficial','teamtailor-temporing','talentclue-mcdonalds','amrest-kfc','disa-empleo','teamtailor-dia','teamtailor-alsea','teamtailor-leroy','talentforjobs-alcampo','talentclue-decathlon','carrefour-talentforjobs','lidl-search-api','talentclue-quironsalud','taleo-eulen','randstad-oficial','michael-page-oficial','successfactors-clece','bizneo-domusvi','successfactors-indra','workday-accenture','elcorteingles-oficial','adecco-oficial','gigroup-oficial','sacyr-oficial','mercadona-oficial','acciona-oficial','elecnor-oficial','workday-repsol','pwc-campus','radancy-primark','workday-santander','workday-iberdrola'] as const;
+const implementedSourceIds=['sef-murcia','ecyl-castilla-leon','lanbide-euskadi','andalucia-entidades',...leverBoards.map(board=>board.sourceId),...bizneoBoards.filter(board=>board.status!=='paused').map(board=>board.sourceId),...successFactorsBoards.map(board=>board.sourceId),'synergie-oficial','teamtailor-temporing','talentclue-mcdonalds','amrest-kfc','disa-empleo','teamtailor-dia','teamtailor-alsea','teamtailor-leroy','talentforjobs-alcampo','talentclue-decathlon','carrefour-talentforjobs','lidl-search-api','talentclue-quironsalud','taleo-eulen','randstad-oficial','michael-page-oficial','successfactors-grupo-fuertes','successfactors-clece','bizneo-domusvi','successfactors-indra','workday-accenture','elcorteingles-oficial','adecco-oficial','gigroup-oficial','sacyr-oficial','mercadona-oficial','acciona-oficial','elecnor-oficial','workday-repsol','pwc-campus','radancy-primark','workday-santander','workday-iberdrola'] as const;
 type ImplementedSourceId=string;
 export interface SourceRunReport {sourceId:string;status:'success'|'failed';received:number;mapped:number;reason:string|null}
 export interface RunReportSummary {status:'success'|'partial'|'failed';published:number;sources:readonly SourceRunReport[]}
@@ -150,6 +151,8 @@ export async function runDaily(options:RunOptions) {
             ? await fetchWorkdayOffers(santanderBoard,checkedAt,national?.resolveCity??(()=>null),options.fetchImpl)
           : sourceId==='workday-iberdrola'
             ? await fetchWorkdayOffers(iberdrolaBoard,checkedAt,national?.resolveCity??(()=>null),options.fetchImpl)
+          : sourceId==='successfactors-grupo-fuertes'
+            ? await fetchGrupoFuertesOffers(checkedAt,national?.resolveCity??(()=>null),options.fetchImpl)
           : sourceId==='successfactors-capgemini'
             ? await fetchCapgeminiOffers(checkedAt,national?.resolveCity??(()=>null),options.fetchImpl)
           : successFactorsBoard
@@ -209,7 +212,7 @@ export async function runDaily(options:RunOptions) {
                 :national?.resolve??(()=>null),options.fetchImpl);
         const removeMissingImmediately=source.kind==='ats'||source.kind==='observed_listing'||sourceId==='ecyl-castilla-leon'||sourceId==='lanbide-euskadi';
         next=reconcileSource(next,sourceId,jobs,checkedAt,sourceId==='sef-murcia'?{}:{
-          missingRetentionDays:sourceId==='michael-page-oficial'?7:removeMissingImmediately?0:7,
+          missingRetentionDays:sourceId==='michael-page-oficial'||sourceId==='bizneo-grupo-an'?7:removeMissingImmediately?0:7,
           ...(source.kind==='observed_listing'?{allowEmptySnapshot:true}:{}),
           ...(sourceId==='adecco-oficial'?{retainMissingUntilClosingDate:false}:{}),
           ...(sourceId==='taleo-eulen'?{supersededSourceIds:['selectminds-eulen']}:{}),

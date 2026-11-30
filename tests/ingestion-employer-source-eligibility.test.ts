@@ -35,3 +35,30 @@ test('Elecnor queda activa como instantánea oficial observada',()=>{
  assert.equal(source?.kind,'observed_listing');
  assert.equal(source?.endpoint,'https://elecnor.epreselec.com/Ofertas/Ofertas.aspx');
 });
+
+test('las siete fuentes adicionales figuran con enlace oficial y estado de acceso correcto',()=>{
+  const restricted={
+    'manpower-oficial':'https://www.manpower.es/es/buscar-trabajo?page=1',
+    'el-jornalero-oficial':'https://eljornalero.es/ofertas-trabajo?page=1',
+    'vall-companys-oficial':'https://vallcompanys.es/personas/trabaja-con-nosotros-2/',
+    'tragsa-oficial':'https://www.tragsa.es/es/equipo-humano/unete-a-nuestro-equipo/ofertas-empleo-temporal/Paginas/ofertas-especificas.aspx',
+  } as const;
+  for(const [id,endpoint] of Object.entries(restricted)) {
+    const source=sourceRegistry.get(id);
+    assert.equal(source?.status,'authorization_required',id);
+    assert.equal(source.endpoint,endpoint,id);
+  }
+  for(const [id,endpoint] of Object.entries({
+    'bizneo-grupo-an':'https://empleo.grupoan.com/jobs',
+    'workday-barcelo':'https://barcelo.wd3.myworkdayjobs.com/en-US/Barcelo_Careers',
+    'successfactors-grupo-fuertes':'https://jobs.grupofuertes.com/search/?q=&sortColumn=referencedate&sortDirection=desc',
+  })) {
+    const source=sourceRegistry.get(id);
+    assert.ok(source,id);
+    assert.equal(source.endpoint,endpoint,id);
+    assert.ok(['candidate','active'].includes(source.status),id);
+  }
+  assert.equal(sourceRegistry.get('bizneo-grupo-an')?.status,'active');
+  assert.equal(sourceRegistry.get('successfactors-grupo-fuertes')?.status,'active');
+  assert.equal(sourceRegistry.get('workday-barcelo')?.status,'candidate');
+});

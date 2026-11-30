@@ -8,13 +8,14 @@ import {readFile} from 'node:fs/promises';
 export const workdaySpainId='bd34c524a6a04ae6915f5d96fa086199';
 export const repsolListingUrl='https://repsol.wd3.myworkdayjobs.com/es/Repsol?Country='+workdaySpainId;
 export const pwcListingUrl='https://www.pwc.es/es/carrera-profesional/student-job-search/results.html?wdcountry=ESP&wdjobsite=Global_Campus_Careers';
-interface Board {sourceId:string;host:string;site:string;employer:string;category:string;categoryLabel:string;cityFromLocation?:(value:string)=>string;sourcePrefix?:string}
+interface Board {sourceId:string;host:string;site:string;employer:string;category:string;categoryLabel:string;cityFromLocation?:(value:string)=>string;locationIsCity?:(value:string)=>boolean;sourcePrefix?:string}
 export interface WorkdayBoard extends Board {tenant:string;facetParameter:string;listingUrl:string;verifyFacetCount?:boolean}
 export const repsolBoard:WorkdayBoard={sourceId:'workday-repsol',host:'repsol.wd3.myworkdayjobs.com',tenant:'repsol',site:'Repsol',facetParameter:'Country',listingUrl:repsolListingUrl,verifyFacetCount:true,sourcePrefix:'/es',employer:'Repsol',category:'otros',categoryLabel:'Otros sectores'};
 export const santanderListingUrl='https://santander.wd3.myworkdayjobs.com/es/SantanderCareers/jobs?source=Santander_com&locationCountry='+workdaySpainId;
 export const iberdrolaListingUrl='https://iberdrola.wd3.myworkdayjobs.com/es/Iberdrola/jobs?locationCountry='+workdaySpainId;
 export const santanderBoard:WorkdayBoard={sourceId:'workday-santander',host:'santander.wd3.myworkdayjobs.com',tenant:'santander',site:'SantanderCareers',facetParameter:'locationCountry',listingUrl:santanderListingUrl,sourcePrefix:'/es',employer:'Banco Santander',category:'otros',categoryLabel:'Banca y seguros'};
 export const iberdrolaBoard:WorkdayBoard={sourceId:'workday-iberdrola',host:'iberdrola.wd3.myworkdayjobs.com',tenant:'iberdrola',site:'Iberdrola',facetParameter:'locationCountry',listingUrl:iberdrolaListingUrl,sourcePrefix:'/es',employer:'Iberdrola',category:'industria',categoryLabel:'Industria y producción',cityFromLocation:value=>value.replace(/^Spain,\s*/i,'').replace(/^(?:EDIF\.\s*)?IBERDROLA\s+/i,'').trim()};
+export const barceloBoard:WorkdayBoard={sourceId:'workday-barcelo',host:'barcelo.wd3.myworkdayjobs.com',tenant:'barcelo',site:'Barcelo_Careers',facetParameter:'locationCountry',listingUrl:'https://barcelo.wd3.myworkdayjobs.com/Barcelo_Careers/jobs?locationCountry='+workdaySpainId,verifyFacetCount:true,employer:'Barceló Hotel Group',category:'hosteleria',categoryLabel:'Turismo y hostelería',cityFromLocation:value=>value,locationIsCity:value=>!/[\/;,|]/.test(value)&&!/(?:^|\s)(?:hotel|headquarters|sede)(?:\s|$)/i.test(value)&&!/^(?:Barceló|Occidental|Allegro|Royal Hideaway)\b/i.test(value)};
 export const pwcBoard:Board={sourceId:'pwc-campus',host:'pwc.wd3.myworkdayjobs.com',site:'Global_Campus_Careers',employer:'PwC',category:'tecnologia',categoryLabel:'Tecnología y consultoría'};
 interface ListedOffer {id:string;title:string;path:string;city:string;multiple:boolean;date:string|null;timeType:string|null}
 function record(value:unknown):Record<string,unknown>{
@@ -25,11 +26,11 @@ function validDate(value:unknown):value is string {
  return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
 }
 function listedOffer(value:unknown):ListedOffer {
- const row=record(value),id=Array.isArray(row.bulletFields)?row.bulletFields[0]:null;
- if(typeof id!=='string'||!/^(?:\d{4,}(?:WD)?|Req\d{4,}|R-\d{4,})$/.test(id)||typeof row.title!=='string'||!row.title.trim()) throw new TypeError('Oferta Workday inválida');
- const path=row.externalPath;
+ const row=record(value),path=row.externalPath;
+ const id=Array.isArray(row.bulletFields)?row.bulletFields[0]:row.bulletFields===undefined&&typeof path==='string'?/_((?:JR\d{3,}))(?:-\d+)?$/.exec(path)?.[1]:null;
+ if(typeof id!=='string'||!/^(?:\d{4,}(?:WD)?|Req\d{4,}|R-\d{4,}|JR\d{3,})$/.test(id)||typeof row.title!=='string'||!row.title.trim()) throw new TypeError('Oferta Workday inválida');
  const escapedId=id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- if(typeof path!=='string'||!/^\/job\/[^/?#]+\/[^/?#]+$/.test(path)||!new RegExp('_'+escapedId+'(?:-\\d+)?$').test(path)) throw new TypeError('Ruta Workday inválida');
+ if(typeof path!=='string'||!/^\/job\/(?:[^/?#\\]+\/)?[^/?#\\]+$/.test(path)||/(?:^|\/)\.{1,2}(?:\/|$)|%(?:2f|5c|2e)/i.test(path)||!new RegExp('_'+escapedId+'(?:-\\d+)?$').test(path)) throw new TypeError('Ruta Workday inválida');
  if(typeof row.locationsText!=='string'||!row.locationsText.trim()) throw new TypeError('Ubicación de listado ausente');
  return {id,title:row.title.trim(),path,city:row.locationsText.trim(),multiple:/^\d+ Locations?$/i.test(row.locationsText.trim()),date:null,timeType:typeof row.timeType==='string'?row.timeType:null};
 }
@@ -81,7 +82,7 @@ const repsolCities:Readonly<Record<string,string>>={
 export function adaptOfficialListing(offer:ListedOffer,board:Board,checkedAt:string,resolveCity:CityResolver):PublicJob {
  const remote=/\bremote\b|\bremoto\b/i.test(offer.city+' '+offer.title);
  const city=board.sourceId===repsolBoard.sourceId?(repsolCities[offer.city]??offer.city):(board.cityFromLocation?.(offer.city)??offer.city.split(/\s*-\s+/)[0]!.trim());
- const ambiguous=offer.multiple||(board.sourceId===pwcBoard.sourceId&&city==='Las Palmas');
+ const ambiguous=offer.multiple||(board.sourceId===pwcBoard.sourceId&&city==='Las Palmas')||(board.locationIsCity!==undefined&&!board.locationIsCity(offer.city));
  const resolved=!ambiguous&&!remote?resolveCity(city):null;
  if(offer.date&&offer.date>dateInSpain(checkedAt)) throw new TypeError('Fecha de publicación futura');
  const sourceUrl='https://'+board.host+(board.sourcePrefix??'')+'/'+board.site+offer.path;
@@ -107,7 +108,10 @@ export async function fetchWorkdayOffers(board:WorkdayBoard,checkedAt:string,res
   if(expected===null){
    expected=page.total;
    if(board.verifyFacetCount){
-    const countries=Array.isArray(data.facets)?data.facets.map(record).find(x=>x.facetParameter===board.facetParameter):null;
+    const facets=Array.isArray(data.facets)?data.facets.map(record):[];
+    const locationGroup=facets.find(x=>x.facetParameter==='locationMainGroup');
+    const nested=Array.isArray(locationGroup?.values)?locationGroup.values.map(record):[];
+    const countries=[...facets,...nested].find(x=>x.facetParameter===board.facetParameter);
     const spain=Array.isArray(countries?.values)?countries.values.map(record).find(x=>x.id===workdaySpainId):null;
     if(!spain||spain.count!==expected) throw new TypeError('Filtro España no verificable');
    }
