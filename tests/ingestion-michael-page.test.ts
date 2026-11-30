@@ -183,3 +183,14 @@ test('Michael Page rechaza una sucesora ausente y un recuento final incompatible
  assert.equal(calls,2);
  assert.throws(()=>parseMichaelPageListing(page(card(7140030)+card(7140031),31,1,false),1),/incompleta|total/i);
 });
+
+test('Michael Page limita la variación al 0,5 % exacto sobre 2601 ofertas',async()=>{
+ const capture=(finalTotal:number)=>fetchMichaelPageOffers(checkedAt,()=>null,(async url=>{
+  const index=Number(new URL(String(url)).searchParams.get('page')??0);
+  const count=index===86?finalTotal-86*30:30;
+  const rows=Array.from({length:count},(_,offset)=>card(7140000+index*30+offset,'Madrid')).join('');
+  return new Response(page(rows,index===86?finalTotal:2601,index,index<86),{headers:{'content-type':'text/html'}});
+ }) as typeof fetch);
+ assert.equal((await capture(2588)).length,2588);
+ await assert.rejects(()=>capture(2587),/variación/i);
+});

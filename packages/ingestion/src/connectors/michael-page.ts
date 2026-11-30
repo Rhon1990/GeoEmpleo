@@ -117,7 +117,7 @@ function fetchPage(url:string,fetchImpl:typeof fetch):Promise<string> {
 
 export async function fetchMichaelPageOffers(checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
  const first=parseMichaelPageListing(await fetchPage(michaelPageListingUrl,fetchImpl),0);
- const allowedDrift=Math.max(10,Math.ceil(first.total*0.005));
+ const allowedDrift=Math.max(10,first.total*0.005);
  const offers=[...first.offers];
  const ids=new Set(offers.map(offer=>offer.id));
  let current=first;
