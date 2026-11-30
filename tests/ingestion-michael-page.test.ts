@@ -139,3 +139,47 @@ test('Michael Page espera antes de reintentar HTTP 500 con fetch nativo',async()
   assert.ok(performance.now()-started>=1_400,'retry nativo debe esperar al menos 1,4 s');
  } finally {globalThis.fetch=originalFetch;}
 });
+
+test('Michael Page acepta un municipio homónimo cuando la provincia lo desambigua',async()=>{
+ const html=page(card(7143000,'Villa Nueva, Madrid'),1);
+ const resolved={city:'Villa Nueva',province:'Madrid',region:'Comunidad de Madrid',location:{point:[-3.7,40.4] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org',sourceUpdatedAt:null,note:'Aproximada'}};
+ const jobs=await fetchMichaelPageOffers(checkedAt,(city,province)=>city==='Villa Nueva'&&province==='Madrid'?resolved:null,
+  (async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.equal(jobs.length,1);
+ assert.equal(jobs[0]?.city,'Villa Nueva');
+ assert.deepEqual(jobs[0]?.location?.point,[-3.7,40.4]);
+});
+
+test('Michael Page recorre la cadena completa con variación total acotada',async()=>{
+ const requested:string[]=[];
+ const fetchImpl=(async url=>{
+  requested.push(String(url));
+  const index=Number(new URL(String(url)).searchParams.get('page')??0);
+  const count=index===86?16:30;
+  const rows=Array.from({length:count},(_,offset)=>card(7140000+index*30+offset,'Madrid')).join('');
+  const total=index===0?2600:index===86?2596:2599;
+  return new Response(page(rows,total,index,index<86),{headers:{'content-type':'text/html'}});
+ }) as typeof fetch;
+ const jobs=await fetchMichaelPageOffers(checkedAt,()=>null,fetchImpl);
+ assert.equal(requested.length,87);
+ assert.equal(requested[86],`${base}?page=86`);
+ assert.equal(jobs.length,2596);
+ assert.equal(new Set(jobs.map(job=>job.id)).size,2596);
+});
+
+test('Michael Page rechaza variación excesiva aunque la última página cuadre',async()=>{
+ const first=page(Array.from({length:30},(_,index)=>card(7140000+index)).join(''),31);
+ const last=page(Array.from({length:20},(_,index)=>card(7140030+index)).join(''),50,1,false);
+ let calls=0;
+ const fetchImpl=(async()=>new Response(calls++===0?first:last,{headers:{'content-type':'text/html'}})) as typeof fetch;
+ await assert.rejects(()=>fetchMichaelPageOffers(checkedAt,()=>null,fetchImpl),/variación/i);
+});
+
+test('Michael Page rechaza una sucesora ausente y un recuento final incompatible',async()=>{
+ const first=page(Array.from({length:30},(_,index)=>card(7140000+index)).join(''),31);
+ let calls=0;
+ await assert.rejects(()=>fetchMichaelPageOffers(checkedAt,()=>null,
+  (async()=>calls++===0?new Response(first,{headers:{'content-type':'text/html'}}):new Response('',{status:404})) as typeof fetch),/404/);
+ assert.equal(calls,2);
+ assert.throws(()=>parseMichaelPageListing(page(card(7140030)+card(7140031),31,1,false),1),/incompleta|total/i);
+});

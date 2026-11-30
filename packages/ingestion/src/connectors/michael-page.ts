@@ -11,7 +11,7 @@ const pageSize=30;
 const maxPages=150;
 
 interface MichaelPageOffer {id:string;title:string;location:string;url:string}
-export interface MichaelPageListing {total:number;offers:MichaelPageOffer[]}
+export interface MichaelPageListing {total:number;offers:MichaelPageOffer[];hasNext:boolean}
 
 function detailUrl(raw:string):{id:string;url:string} {
  const url=new URL(raw,michaelPageListingUrl);
@@ -35,8 +35,16 @@ export function parseMichaelPageListing(html:string,expectedPage:number):Michael
  if(expectedPage>0&&!new RegExp(`\\(Página ${expectedPage+1}\\)`).test(titleText))
   throw new TypeError('Título de página Michael Page inválido');
  const cards=descendants(document,element=>hasClass(element,'search-job-tile'));
- const expectedRows=Math.min(pageSize,total-expectedPage*pageSize);
- if(cards.length!==expectedRows) throw new TypeError('Página Michael Page incompleta');
+ const nextLinks=descendants(document,element=>element.tagName==='a'&&(attribute(element,'rel')??'').split(/\s+/).includes('next'));
+ if(nextLinks.length>1) throw new TypeError('Siguiente página Michael Page inválida');
+ const hasNext=nextLinks.length===1;
+ if(hasNext) {
+  const expected=new URL(michaelPageListingUrl);expected.searchParams.set('page',String(expectedPage+1));
+  if(expectedPage+1>=maxPages||new URL(attribute(nextLinks[0]!,'href')??'',michaelPageListingUrl).href!==expected.href||
+    total<=(expectedPage+1)*pageSize||cards.length!==pageSize)
+   throw new TypeError('Siguiente página Michael Page inválida o página incompleta');
+ } else if(cards.length<1||cards.length>pageSize||expectedPage*pageSize+cards.length!==total)
+  throw new TypeError('Página Michael Page final incompleta');
  const offers=cards.map(card=>{
   const link=descendants(card,element=>element.tagName==='a'&&/^job-\d+$/.test(attribute(element,'id')??''))[0];
   const locationNode=descendants(card,element=>hasClass(element,'job-location'))[0];
@@ -47,13 +55,7 @@ export function parseMichaelPageListing(html:string,expectedPage:number):Michael
  });
  if(new Set(offers.map(offer=>offer.id)).size!==offers.length)
   throw new TypeError('Página Michael Page duplicada');
- const nextLinks=descendants(document,element=>element.tagName==='a'&&(attribute(element,'rel')??'').split(/\s+/).includes('next'));
- if(expectedPage+1<totalPages) {
-  const expected=new URL(michaelPageListingUrl);expected.searchParams.set('page',String(expectedPage+1));
-  if(nextLinks.length!==1||new URL(attribute(nextLinks[0]!,'href')??'',michaelPageListingUrl).href!==expected.href)
-   throw new TypeError('Siguiente página Michael Page inválida');
- } else if(nextLinks.length) throw new TypeError('Siguiente página Michael Page inesperada');
- return {total,offers};
+ return {total,offers,hasNext};
 }
 
 function normalized(value:string):string {
@@ -70,11 +72,14 @@ function isKnownSpanishTerritory(part:string):boolean {
 function isSpanishLocation(location:string,resolveCity:CityResolver):boolean {
  const segments=location.split(/[,;]/).map(part=>part.trim()).filter(Boolean);
  if(!segments.length) return false;
+ const final=segments.at(-1)??'';
+ const provinceHint=canonicalSpanishProvince(final)?.name??
+  (normalized(final)==='espana'?canonicalSpanishProvince(segments.at(-2)??'')?.name:null);
  return segments.every(segment=>{
   if(isKnownSpanishTerritory(segment)) return true;
   const places=segment.split(/\/|\s+(?:y|o)\s+/i).map(part=>part.trim()).filter(Boolean);
-  return places.length>0&&places.every(place=>isKnownSpanishTerritory(place)||resolveCity(place)!==null||
-   (/ ciudad$/i.test(place)&&resolveCity(place.replace(/ ciudad$/i,''))!==null));
+  return places.length>0&&places.every(place=>isKnownSpanishTerritory(place)||resolveCity(place,provinceHint??undefined)!==null||
+   (/ ciudad$/i.test(place)&&resolveCity(place.replace(/ ciudad$/i,''),provinceHint??undefined)!==null));
  });
 }
 
@@ -112,18 +117,23 @@ function fetchPage(url:string,fetchImpl:typeof fetch):Promise<string> {
 
 export async function fetchMichaelPageOffers(checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
  const first=parseMichaelPageListing(await fetchPage(michaelPageListingUrl,fetchImpl),0);
- const totalPages=Math.ceil(first.total/pageSize);
+ const allowedDrift=Math.max(10,Math.ceil(first.total*0.005));
  const offers=[...first.offers];
  const ids=new Set(offers.map(offer=>offer.id));
- for(let index=1;index<totalPages;index++) {
+ let current=first;
+ let rawRows=first.offers.length;
+ for(let index=1;current.hasNext;index++) {
+  if(index>=maxPages) throw new TypeError('Límite de páginas Michael Page superado');
   if(fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1_500));
   const url=new URL(michaelPageListingUrl);url.searchParams.set('page',String(index));
-  const current=parseMichaelPageListing(await fetchPage(url.href,fetchImpl),index);
-  if(current.total!==first.total) throw new TypeError('Total Michael Page cambió entre páginas');
+  current=parseMichaelPageListing(await fetchPage(url.href,fetchImpl),index);
+  if(Math.abs(current.total-first.total)>allowedDrift) throw new TypeError('Variación total Michael Page excesiva');
+  rawRows+=current.offers.length;
   for(const offer of current.offers) {
    if(ids.has(offer.id)) continue;
    ids.add(offer.id);offers.push(offer);
   }
  }
+ if(rawRows!==current.total) throw new TypeError('Captura Michael Page final incompleta');
  return offers.filter(offer=>isSpanishLocation(offer.location,resolveCity)).map(offer=>adaptOffer(offer,checkedAt,resolveCity));
 }
