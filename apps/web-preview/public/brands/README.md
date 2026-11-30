@@ -42,6 +42,10 @@ Estos archivos se sirven desde GeoEmpleo360 para evitar peticiones de imagen a t
 | `acciona.svg` | Acciona | [Logotipo servido por la web oficial](https://www.acciona.com/es/nuestro-proposito/trabaja-con-nosotros/ofertas-empleo) |
 | `elecnor.png` | Elecnor | [Logotipo oficial de la web corporativa](https://www.elecnor.com/storage/media/files/shares/elecnor-logo2.png) |
 | `michael-page.svg` | Michael Page | [Logotipo de cabecera del portal oficial](https://www.michaelpage.es/themes/custom/mp_theme/logo.svg); uso autorizado según confirmación del usuario del 30/11/2026 |
+| `grupo-an.png` | Grupo AN | [Logotipo del tablón oficial](https://empleo.grupoan.com/jobs); uso autorizado según confirmación del usuario del 30/11/2026 |
+| `grupo-fuertes.jpg` | Grupo Fuertes | [Logotipo corporativo oficial sin la leyenda «RRHH»](https://www.grupofuertes.com/recursos/); uso autorizado según confirmación del usuario del 30/11/2026 |
+| `el-jornalero.svg` | El Jornalero | [Logotipo en línea del portal oficial](https://eljornalero.es/ofertas-trabajo); uso autorizado según confirmación del usuario del 30/11/2026 |
+| `tragsa.png` | Grupo Tragsa | [Logotipo de la cabecera oficial](https://www.tragsa.es/Style%20Library/Images/tragsa/logo_cabecera.png); uso autorizado según confirmación del usuario del 30/11/2026 |
 
 | `repsol.jpg` | Repsol | [Logo del portal oficial Workday](https://repsol.wd3.myworkdayjobs.com/es/Repsol/assets/logo) |
 | `ey.png` | EY | [Logo del pie del portal oficial](https://rmkcdn.successfactors.com/bcfdbc8a/0a1dfed5-03a4-4716-957c-0.png) |
@@ -51,3 +55,5 @@ Estos archivos se sirven desde GeoEmpleo360 para evitar peticiones de imagen a t
 | `iberdrola.jpg` | Iberdrola | [Logo del portal oficial Workday](https://iberdrola.wd3.myworkdayjobs.com/es/Iberdrola/assets/logo) |
 
 La atribución de imagen se cubre mediante pruebas en `tests/web-employer-brand.test.ts`. Las ofertas públicas, directas y de fuentes sin empleador empresarial identificable usan `geoempleo-neutral.svg`.
+
+| `manpower.svg` | Manpower | [Logotipo del portal oficial](https://www.manpower.es/es/all-jobs); uso autorizado según confirmación del usuario del 30/11/2026 |

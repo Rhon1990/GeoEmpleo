@@ -55,6 +55,11 @@ const publicBrands={
   'acciona-oficial':['/brands/acciona.svg','Acciona'],
   'elecnor-oficial':['/brands/elecnor.png','Elecnor'],
   'michael-page-oficial':['/brands/michael-page.svg','Michael Page'],
+  'bizneo-grupo-an':['/brands/grupo-an.png','Grupo AN'],
+  'successfactors-grupo-fuertes':['/brands/grupo-fuertes.jpg','Grupo Fuertes'],
+  'el-jornalero-oficial':['/brands/el-jornalero.svg','El Jornalero'],
+  'tragsa-oficial':['/brands/tragsa.png','Grupo Tragsa'],
+  'manpower-oficial':['/brands/manpower.svg','Manpower'],
 };
 
 test('cada portal empresarial verificado muestra un asset local de su marca', () => {
@@ -94,6 +99,12 @@ test('el logotipo blanco de STEF conserva contraste en tarjetas y detalle',()=>{
  const css=readFileSync(resolve('apps/web-preview/public/styles.css'),'utf8');
  assert.match(css,/\.job-visual:has\(img\[src\$="stef\.png"\]\)\{background:#005aaa\}/);
  assert.match(css,/\.detail-brand img\[src\$="stef\.png"\]\{width:112px;background:#005aaa;border-color:#005aaa\}/);
+});
+
+test('el logotipo blanco de El Jornalero conserva contraste en tarjetas y detalle',()=>{
+ const css=readFileSync(resolve('apps/web-preview/public/styles.css'),'utf8');
+ assert.match(css,/\.job-visual:has\(img\[src\$="el-jornalero\.svg"\]\)\{background:#00774b\}/);
+ assert.match(css,/\.detail-brand img\[src\$="el-jornalero\.svg"\]\{[^}]*background:#00774b/);
 });
 
 test('la página atribuye las ofertas de Adecco al portal oficial',()=>{

@@ -66,6 +66,11 @@ const employerBrands={
   'acciona-oficial':{src:'/brands/acciona.svg',alt:'Acciona'},
   'elecnor-oficial':{src:'/brands/elecnor.png',alt:'Elecnor'},
   'michael-page-oficial':{src:'/brands/michael-page.svg',alt:'Michael Page'},
+  'bizneo-grupo-an':{src:'/brands/grupo-an.png',alt:'Grupo AN'},
+  'successfactors-grupo-fuertes':{src:'/brands/grupo-fuertes.jpg',alt:'Grupo Fuertes'},
+  'el-jornalero-oficial':{src:'/brands/el-jornalero.svg',alt:'El Jornalero'},
+  'tragsa-oficial':{src:'/brands/tragsa.png',alt:'Grupo Tragsa'},
+  'manpower-oficial':{src:'/brands/manpower.svg',alt:'Manpower'},
 };
 export const neutralBrand={src:'/brands/geoempleo-neutral.svg',alt:'GeoEmpleo360'};
 export const employerBrand=job=>employerBrands[job.sourceId]??neutralBrand;

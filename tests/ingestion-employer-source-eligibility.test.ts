@@ -38,14 +38,14 @@ test('Elecnor queda activa como instantánea oficial observada',()=>{
 
 test('las siete fuentes adicionales figuran con enlace oficial y estado de acceso correcto',()=>{
   const restricted={
-    'manpower-oficial':'https://www.manpower.es/es/buscar-trabajo?page=1',
+    'manpower-oficial':'https://www.manpower.es/es/all-jobs',
     'el-jornalero-oficial':'https://eljornalero.es/ofertas-trabajo?page=1',
     'vall-companys-oficial':'https://vallcompanys.es/personas/trabaja-con-nosotros-2/',
     'tragsa-oficial':'https://www.tragsa.es/es/equipo-humano/unete-a-nuestro-equipo/ofertas-empleo-temporal/Paginas/ofertas-especificas.aspx',
   } as const;
   for(const [id,endpoint] of Object.entries(restricted)) {
     const source=sourceRegistry.get(id);
-    assert.equal(source?.status,'authorization_required',id);
+    assert.equal(source?.status,['manpower-oficial','el-jornalero-oficial','tragsa-oficial'].includes(id)?'active':'candidate',id);
     assert.equal(source.endpoint,endpoint,id);
   }
   for(const [id,endpoint] of Object.entries({
