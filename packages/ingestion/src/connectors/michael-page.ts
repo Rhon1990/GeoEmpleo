@@ -62,22 +62,26 @@ function normalized(value:string):string {
 
 const spanishRegions=new Set(listSpanishProvinces().map(province=>normalized(province.region)));
 
+function isKnownSpanishTerritory(part:string):boolean {
+ const key=normalized(part);
+ return key==='espana'||spanishRegions.has(key)||canonicalSpanishProvince(part)!==null;
+}
+
 function isSpanishLocation(location:string,resolveCity:CityResolver):boolean {
- const whole=normalized(location);
- if(whole==='espana'||spanishRegions.has(whole)||canonicalSpanishProvince(location)!==null) return true;
- const parts=location.split(/[,;/]|\s+y\s+/i).map(part=>part.trim()).filter(Boolean);
- if(!parts.length) return false;
- return parts.every(part=>{
-  const key=normalized(part);
-  return key==='espana'||spanishRegions.has(key)||canonicalSpanishProvince(part)!==null||
-   resolveCity(part)!==null||(/ ciudad$/i.test(part)&&resolveCity(part.replace(/ ciudad$/i,''))!==null);
+ const segments=location.split(/[,;]/).map(part=>part.trim()).filter(Boolean);
+ if(!segments.length) return false;
+ return segments.every(segment=>{
+  if(isKnownSpanishTerritory(segment)) return true;
+  const places=segment.split(/\/|\s+(?:y|o)\s+/i).map(part=>part.trim()).filter(Boolean);
+  return places.length>0&&places.every(place=>isKnownSpanishTerritory(place)||resolveCity(place)!==null||
+   (/ ciudad$/i.test(place)&&resolveCity(place.replace(/ ciudad$/i,''))!==null));
  });
 }
 
 function adaptOffer(offer:MichaelPageOffer,checkedAt:string,resolveCity:CityResolver):PublicJob {
  const parts=offer.location.split(',').map(part=>part.trim()).filter(Boolean);
  if(/^Espa(?:ña|na)$/i.test(parts.at(-1)??'')) parts.pop();
- const multiple=/[;/]|\s+y\s+/i.test(offer.location);
+ const multiple=/[;/]|\s+(?:y|o)\s+/i.test(offer.location);
  const province=!multiple&&parts.length===2?canonicalSpanishProvince(parts[1]!):null;
  const resolved=province?resolveCity(parts[0]!,province.name):null;
  const coherent=resolved!==null&&resolved.province===province?.name;

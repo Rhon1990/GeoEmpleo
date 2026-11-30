@@ -104,3 +104,20 @@ test('Michael Page conserva comunidades españolas cuyo nombre contiene y',async
  assert.equal(jobs.length,1);
  assert.equal(jobs[0]?.location,null);
 });
+
+test('Michael Page conserva la comunidad seguida de España',async()=>{
+ const html=page(card(7143000,'Castilla y León, España'),1);
+ const jobs=await fetchMichaelPageOffers(checkedAt,()=>null,
+  (async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.equal(jobs.length,1);
+ assert.equal(jobs[0]?.location,null);
+});
+
+test('Michael Page conserva ciudades alternativas españolas sin situarlas',async()=>{
+ const html=page(card(7143000,'Madrid o Barcelona, Madrid'),1);
+ const resolved={city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',location:{point:[-3.7,40.4] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org',sourceUpdatedAt:null,note:'Aproximada'}};
+ const jobs=await fetchMichaelPageOffers(checkedAt,city=>['Madrid','Barcelona','Madrid o Barcelona'].includes(city)?resolved:null,
+  (async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.equal(jobs.length,1);
+ assert.equal(jobs[0]?.location,null);
+});
