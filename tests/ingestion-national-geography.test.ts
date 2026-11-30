@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  createNationalCityResolver,
   createNationalPlaceResolver,
   loadNationalGazetteer,
   type NationalGazetteerPlace,
@@ -22,6 +23,15 @@ test('carga el gazetteer gzip real y resuelve Riaza con precisión locality', as
     sourceUpdatedAt: '2012-03-04',
     note: 'Ubicación municipal aproximada; no es la dirección exacta del puesto.',
   });
+});
+
+test('prefiere el nombre oficial de Calahorra frente a alias de otras localidades', async () => {
+  const gazetteer = await loadNationalGazetteer(gazetteerUrl);
+  const result = createNationalCityResolver(gazetteer.places)('Calahorra');
+
+  assert.equal(result?.city, 'Calahorra');
+  assert.equal(result?.province, 'La Rioja');
+  assert.deepEqual(result?.location?.point, [-1.96521, 42.30506]);
 });
 
 test('normaliza acentos y variantes bilingües separadas por barra', async () => {

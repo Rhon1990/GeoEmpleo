@@ -229,20 +229,27 @@ export function createNationalPlaceResolver(
   };
 }
 
-/** A city-only employer board may be mapped only when exactly one locality matches nationwide. */
+/** Prefer one official locality name; use aliases only if no official name matches. */
 export function createNationalCityResolver(places:readonly NationalGazetteerPlace[]):CityResolver {
-  const indexed=new Map<string,Map<string,NationalGazetteerPlace>>();
+  const exactNames=new Map<string,Map<string,NationalGazetteerPlace>>();
+  const aliases=new Map<string,Map<string,NationalGazetteerPlace>>();
   for(const place of places){
     if(!hasValidCoordinates(place)||place.precision!=='locality') continue;
-    for(const name of [place.name,...place.aliases??[]]) for(const variant of variants(name)){
-      let matches=indexed.get(variant);
-      if(!matches){matches=new Map();indexed.set(variant,matches);}
+    for(const variant of variants(place.name)){
+      let matches=exactNames.get(variant);
+      if(!matches){matches=new Map();exactNames.set(variant,matches);}
+      matches.set(place.id,place);
+    }
+    for(const alias of place.aliases??[]) for(const variant of variants(alias)){
+      let matches=aliases.get(variant);
+      if(!matches){matches=new Map();aliases.set(variant,matches);}
       matches.set(place.id,place);
     }
   }
   return (city,provinceHint)=>{
     const matches=new Map<string,NationalGazetteerPlace>();
-    for(const variant of variants(city)) for(const [id,place] of indexed.get(variant)??[]) matches.set(id,place);
+    for(const variant of variants(city)) for(const [id,place] of exactNames.get(variant)??[]) matches.set(id,place);
+    if(matches.size===0) for(const variant of variants(city)) for(const [id,place] of aliases.get(variant)??[]) matches.set(id,place);
     const hintedProvince=provinceHint?canonicalSpanishProvince(provinceHint):null;
     const candidates=[...matches.values()].filter(place=>!hintedProvince||canonicalSpanishProvince(place.province)?.name===hintedProvince.name);
     if(candidates.length!==1) return null;
