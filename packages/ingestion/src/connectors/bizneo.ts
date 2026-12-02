@@ -34,7 +34,7 @@ export const bizneoBoards:readonly BizneoBoard[]=[
   {sourceId:'bizneo-plenergy',hostname:'empleo.plenergy.es',employer:'Plenergy',category:'servicios',categoryLabel:'Servicios y comercio'},
   {sourceId:'bizneo-telepizza',hostname:'ofertas.fooddeliverybrands.com',employer:'Telepizza',category:'hosteleria',categoryLabel:'Turismo y hostelería'},
   {sourceId:'bizneo-coviran',hostname:'jobs.coviran.com',employer:'Covirán',category:'servicios',categoryLabel:'Servicios y comercio',excludedTitlePattern:/^autocandidatura\b/i},
-  {sourceId:'bizneo-iss',hostname:'jobs.iss.es',employer:'ISS Facility Services',category:'oficios',categoryLabel:'Oficios técnicos'},
+  {sourceId:'bizneo-iss',hostname:'jobs.iss.es',employer:'ISS Facility Services',category:'tecnico',categoryLabel:'Oficios técnicos'},
   {sourceId:'bizneo-iman',hostname:'empleo.imancorp.es',employer:'IMAN',category:'otros',categoryLabel:'Otros sectores',maxPages:300,maxJobs:5_000,verifyListedTotal:true,excludedTitlePattern:/^(?:no_postular|test push)\b/i},
   {sourceId:'bizneo-faster',hostname:'jobs.faster.es',employer:'Faster Empleo',category:'otros',categoryLabel:'Otros sectores',maxPages:50,maxJobs:500,verifyListedTotal:true},
   {sourceId:'bizneo-grupo-an',hostname:'empleo.grupoan.com',employer:'Grupo AN',category:'otros',categoryLabel:'Otros sectores',maxPages:20,maxJobs:300,allowMissingCity:true,factualOnly:true,verifyPager:true,status:'active'},

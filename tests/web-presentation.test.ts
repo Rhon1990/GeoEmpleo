@@ -52,19 +52,19 @@ test('muestra la hora real de actualización del catálogo en Europe/Madrid',()=
  assert.equal(formatDateTime('2026-10-28T08:36:59.596Z'),'28 oct 2026 · 09:36 h');
  assert.equal(formatDateTime('2026-06-01T08:36:00Z'),'1 jun 2026 · 10:36 h');
 });
-test('el titular mantiene el total nacional y explica las ofertas ubicables y visibles',()=>{
+test('el titular cuenta la zona y mantiene el total filtrado como contexto',()=>{
  const page={catalogTotal:20136,catalogMappedTotal:17972,total:17972};
  const desktop=resultCountPresentation(page,{hasBounds:true});
  const mobile=resultCountPresentation({...page,total:20136},{hasBounds:false});
- assert.equal(desktop.title,'20.136 ofertas reales');
- assert.equal(mobile.title,desktop.title);
+ assert.equal(desktop.title,'17.972 ofertas en esta zona');
+ assert.equal(mobile.title,'20.136 ofertas reales');
  assert.match(desktop.scope,/17\.972 con ubicación verificable/);
  assert.match(desktop.scope,/2\.164 sin punto en el mapa/);
- assert.match(desktop.scope,/17\.972 en la zona visible/);
+ assert.match(desktop.scope,/20\.136 ofertas coinciden con tus filtros/);
  assert.doesNotMatch(mobile.scope,/zona visible/);
  assert.deepEqual(resultCountPresentation({catalogTotal:3,catalogMappedTotal:2,total:1},{hasBounds:true}),{
-  title:'3 ofertas reales',
-  scope:'2 con ubicación verificable · 1 sin punto en el mapa · 1 en la zona visible',
+  title:'1 oferta en esta zona',
+  scope:'3 ofertas coinciden con tus filtros · 2 con ubicación verificable · 1 sin punto en el mapa',
  });
  assert.equal(resultCountPresentation({catalogTotal:0,catalogMappedTotal:0,total:0},{hasBounds:false}).scope,'');
  assert.deepEqual(resultCountPresentation(null),{title:'Cargando oportunidades…',scope:''});

@@ -13,7 +13,7 @@ import {createSubmissionHandler} from './submission-api.mjs';
 const root = new URL('./public/', import.meta.url);
 const submissions=createSubmissionStore(process.env.GEOEMPLEO_SUBMISSIONS_DB||fileURLToPath(new URL('../../var/submissions/private.sqlite',import.meta.url)));
 const handleSubmission=createSubmissionHandler(submissions);
-const jobStore=createJobStore(new URL('./public/data/calls.json',import.meta.url),()=>submissions.publicJobs());
+const jobStore=createJobStore(process.env.GEOEMPLEO_CATALOG_PATH||new URL('./public/data/calls.json',import.meta.url),()=>submissions.publicJobs());
 const placesStore=createPlacesStore(new URL('./data/spain-places.json.gz',import.meta.url));
 const server = createServer(async (request,response) => {
   if(await handleSubmission(request,response))return;

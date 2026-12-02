@@ -73,3 +73,8 @@ export function createCameraTransition({apply,getCurrent,requestFrame=callback=>
     },
   };
 }
+
+export const SPAIN_OVERVIEW_CAMERA=Object.freeze({center:Object.freeze([-3.5,39.7]),zoom:6});
+export function isSpainOverviewCamera(camera) {
+  return isPoint(camera?.center)&&Math.abs(camera.center[0]-SPAIN_OVERVIEW_CAMERA.center[0])<0.00001&&Math.abs(camera.center[1]-SPAIN_OVERVIEW_CAMERA.center[1])<0.00001&&Math.abs(camera.zoom-SPAIN_OVERVIEW_CAMERA.zoom)<0.001;
+}

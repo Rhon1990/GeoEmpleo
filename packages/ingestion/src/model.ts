@@ -37,6 +37,9 @@ export interface PublicJob {
   category: string;
   categoryLabel: string;
   regime: string;
+  /** Explicit source fields; unknown conditions remain absent. */
+  employmentHints?: { modality?: string; schedule?: string; contract?: string };
+  employment?: { version?: number; modality?: 'remote'|'hybrid'|'onsite'|null; schedule?: string[]; contract?: string|null; evidence?: Record<string,string[]> };
   places: number | null;
   paragraphs: string[];
   sourceUrl: string;

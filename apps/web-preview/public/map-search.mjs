@@ -1,7 +1,8 @@
 import {isPoint,matchesGeography} from './geography.mjs';
 
-export function visibleMapJobs(page,origin,radiusKm) {
-  return (page?.mapJobs??page?.jobs??[]).filter(job=>matchesGeography(job,{origin,radiusKm}));
+/** @param {any} page @param {any} origin @param {any} radiusKm @param {number[]|null} [bounds] */
+export function visibleMapJobs(page,origin,radiusKm,bounds=null) {
+  return (page?.mapJobs??page?.jobs??[]).filter(job=>matchesGeography(job,{origin,radiusKm,bounds}));
 }
 
 export function searchGeography(origin,radiusValue,hasTerritory=false) {
@@ -10,8 +11,8 @@ export function searchGeography(origin,radiusValue,hasTerritory=false) {
   return {origin,radiusKm:origin&&Number.isFinite(distance)&&distance>0?distance:null};
 }
 
-export function hasActiveSearchFilters({query='',territory='',category='',employer='',radius='',originSource='none',todayOnly=false}={}) {
-  return Boolean(query||territory||category||employer||(radius&&radius!=='0')||originSource==='manual'||todayOnly);
+export function hasActiveSearchFilters({query='',territory='',category='',employer='',modality='',schedule='',contract='',radius='',originSource='none',todayOnly=false}={}) {
+  return Boolean(query||territory||category||employer||modality||schedule||contract||(radius&&radius!=='0')||originSource==='manual'||todayOnly);
 }
 
 export function originSearchTransition(point) {
@@ -120,4 +121,11 @@ export function createViewportSearch({endpoint='/api/jobs',fetchImpl=fetch,sched
     },
     cancel(){cancelPending();desiredKey=null;appliedKey=null;},
   };
+}
+
+/** Only count filters inside the collapsible advanced panel.
+ * @param {{employer?:string,category?:string,modality?:string,schedule?:string,contract?:string,radius?:string,[key:string]:unknown}} [filters]
+ */
+export function activeAdvancedFilterCount({employer='',category='',modality='',schedule='',contract='',radius='0'}={}) {
+  return [employer,category,modality,schedule,contract].filter(Boolean).length+(Number(radius)>0?1:0);
 }

@@ -73,6 +73,7 @@ export function adaptLeverOffers(
       id: `LEVER-${board.boardToken.toUpperCase()}-${id}`, title: requiredText(offer.text, 'título Lever'),
       employer: board.employer, city: location.city, province: location.province.name,
       region: location.province.region, category: 'otros', categoryLabel: 'Otros',
+      employmentHints:{modality:typeof offer.workplaceType==='string'?offer.workplaceType:'',schedule:typeof categories.commitment==='string'?categories.commitment:'',contract:typeof categories.commitment==='string'?categories.commitment:''},
       regime: remote ? 'Remoto' : offer.workplaceType === 'hybrid' ? 'Híbrido' : 'Oferta de empleo',
       places: null, paragraphs, sourceUrl: expectedUrl,
       publishedAt: new Date(createdAt).toISOString().slice(0, 10), checkedAt,

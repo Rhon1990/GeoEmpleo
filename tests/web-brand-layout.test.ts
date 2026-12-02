@@ -181,7 +181,7 @@ test('brands all entry points as GeoEmpleo360 with petrol, saffron, petrol wordm
   assert.match(submissionCss, /\.brand \.brand-360[^}]*var\(--petroleum\)/);
 });
 
-test('stylesheet cache key identifies the location status update', () => {
+test('stylesheet and application cache keys identify the viewport and category fixes', () => {
   const stylesheet = allElements.find(element =>
     element.tagName === 'link'
     && attribute(element, 'rel') === 'stylesheet'
@@ -191,9 +191,9 @@ test('stylesheet cache key identifies the location status update', () => {
   assert.ok(stylesheet, 'Expected the page stylesheet link');
   assert.match(
     attribute(stylesheet, 'href')!,
-    /(?:[?&]v=)20261125-radius-camera(?:&|$)/,
+    /(?:[?&]v=)20261202-category-rail-width(?:&|$)/,
   );
-  assert.match(html, /app\.mjs\?v=20261128-navigation/);
+  assert.match(html, /app\.mjs\?v=20261202-category-alias/);
 });
 
 test('about dialog identifies the released web interface version', () => {
@@ -203,7 +203,7 @@ test('about dialog identifies the released web interface version', () => {
 test('map module cache key identifies the territory views release', () => {
   assert.match(
     app,
-    /from '\.\/google-map\.mjs\?v=20261128-group-popup'/,
+    /from '\.\/google-map\.mjs\?v=20261201-recovery-ux'/,
   );
 });
 
@@ -356,14 +356,14 @@ test('mobile map exposes an accessible visible-zone carousel and one favorites e
   );
   const actions=allElements.find(element=>hasClass(element,'search-actions'));
   assert.ok(actions);
-  assert.deepEqual(elements(actions).filter(element=>element.tagName==='button').map(element=>attribute(element,'id')),['mobile-filter-toggle','show-saved','today-offers','mobile-clear-filters']);
-  assert.equal(textContent(elements(actions).find(element=>attribute(element,'id')==='show-saved')!), '(0) Favoritos');
+  assert.deepEqual(elements(actions).filter(element=>element.tagName==='button').map(element=>attribute(element,'id')),['mobile-filter-toggle','show-saved','today-offers']);
+  assert.equal(textContent(elements(actions).find(element=>attribute(element,'id')==='show-saved')!), 'Favoritos (0)');
   const today=elements(actions).find(element=>attribute(element,'id')==='today-offers')!;
   assert.equal(textContent(today),'Ofertas del día');
   assert.equal(attribute(today,'hidden'),'');
   assert.equal(attribute(today,'aria-pressed'),'false');
-  assert.match(textContent(elements(actions).find(element=>attribute(element,'id')==='mobile-clear-filters')!),/Limpiar filtros/);
-  assert.equal(attribute(elements(actions).find(element=>attribute(element,'id')==='mobile-clear-filters')!,'hidden'),'');
+  assert.match(textContent(allElements.find(element=>attribute(element,'id')==='mobile-clear-filters')!),/Limpiar filtros/);
+  assert.equal(attribute(allElements.find(element=>attribute(element,'id')==='mobile-clear-filters')!,'hidden'),'');
   const favorites=allElements.find(element=>attribute(element,'id')==='saved-dialog');
   assert.ok(favorites);
   assert.ok(elements(favorites).some(element=>attribute(element,'id')==='saved-offers'));
@@ -758,11 +758,14 @@ test('secondary filters collapse on narrow or short windows and stay visible on 
   assert.doesNotMatch(compact,/\.workspace|\.mobile-view-switch|#show-saved|#today-offers/);
 });
 
-test('daily offers and clear filters keep their full labels on narrow phones', () => {
-  const mobileRules = mediaBlocksForMaxWidth(css, 780).join('\n');
-  assert.match(mobileRules, /\.search-actions:has\(#today-offers:not\(\[hidden\]\) \+ #mobile-clear-filters:not\(\[hidden\]\)\)\{[^}]*display:grid[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.doesNotMatch(mobileRules, /#today-offers:not\(\[hidden\]\) \+ #mobile-clear-filters \.mobile-clear-label\{display:none\}/);
-  assert.doesNotMatch(mobileRules, /#today-offers:not\(\[hidden\]\) \+ #mobile-clear-filters:not\(\[hidden\]\)\{width:40px/);
+test('clear filters follows the areas and distance instead of the search shortcuts', () => {
+  const filterBar=allElements.find(element=>hasClass(element,'filter-bar'))!;
+  const rows=allElements.find(element=>attribute(element,'id')==='employment-filters')!;
+  assert.deepEqual(elements(rows).filter(element=>element.tagName==='select').map(element=>attribute(element,'id')),['employer-filter','modality-filter','schedule-filter','contract-filter']);
+  assert.deepEqual(elements(filterBar).filter(element=>['categories','radius-trigger','clear-filters','mobile-clear-filters'].includes(attribute(element,'id')??'')).map(element=>attribute(element,'id')),['categories','radius-trigger','clear-filters','mobile-clear-filters']);
+  assert.ok(allElements.indexOf(rows)<allElements.indexOf(filterBar));
+  const mobileRules=mediaBlocksForMaxWidth(css,780).join('\n');
+  assert.match(mobileRules,/\.filter-bar #mobile-clear-filters\{[^}]*min-height:44px/);
 });
 
 test('mobile map overlay stays compact and centered above the map', () => {

@@ -9,12 +9,20 @@ Añadir tres filtros combinables en GeoEmpleo360 y entregar una web de pruebas c
 Reutilizar los selectores y el panel de filtros existentes, conservando el orden de empresa y áreas. Agregar una fila compacta de tres campos etiquetados, adaptable sin desbordamiento: tres columnas cuando quepan y una columna en pantallas estrechas. En móvil permanecen dentro del panel desplegable, para no aumentar la altura de la portada cerrada.
 
 - Modalidad: Todas, Teletrabajo, Híbrido, Presencial, No indicado.
-- Jornada: Todas, Tiempo completo, Tiempo parcial, Intensiva, No indicado.
+- Jornada: Todas, Tiempo completo, Tiempo parcial, No indicado.
 - Contrato: Todos, Indefinido, Temporal, Fijo discontinuo, Prácticas, Formación, Otros, No indicado.
 
-Jornada intensiva describe una distribución horaria y puede coexistir con tiempo completo o parcial. El modelo admite varias etiquetas de jornada; elegir una hace coincidir las ofertas que contengan esa etiqueta. Los tres selectores se combinan con AND y cada uno permite elegir una opción. «Todos» no restringe; «No indicado» selecciona únicamente ausencia de información verificable de esa dimensión. «Otros» exige un tipo explícito que no encaje en las categorías anteriores.
+Jornada contiene únicamente tiempo completo o parcial. Una mención a horario intensivo no determina su duración y queda sin indicar salvo que también se publique completa o parcial. El usuario retiró la opción Intensiva el 01/12/2026. Los tres selectores se combinan con AND y cada uno permite elegir una opción. «Todos» no restringe; «No indicado» selecciona únicamente ausencia de información verificable de esa dimensión. «Otros» exige un tipo explícito que no encaje en las categorías anteriores.
 
 Los cambios actualizan tarjetas, carrusel, puntos del mapa y contadores de la misma búsqueda. Las ofertas remotas sin punto mantienen el comportamiento geográfico vigente: aparecen en búsquedas nacionales, sin inventar coordenadas. Cada selector activo cuenta como un filtro; la ubicación de referencia por sí misma sigue sin contar. Limpiar restaura las tres opciones generales. Los enlaces compartibles conservan los criterios mediante parámetros validados. El detalle muestra las condiciones conocidas con los estilos existentes.
+
+### Ajuste visual solicitado — 01/12/2026
+
+El usuario prescribe el diseño de las listas existentes de Dónde/Empresa, sin buscador, para Modalidad, Jornada y Contrato. Reutilizar `enhanceSearchableSelect` con búsqueda opcional; Empresa mantiene su buscador. Mantener opciones, selección, filtros y URL; permitir apertura, selección por teclado, Escape y cierre exterior. Refrescar el botón en reset/URL y enfocar el botón visible al modificar filtros. Mismos estilos de panel/opción, tamaño táctil de 44 px y panel dentro del ancho disponible. Sin main ni producción.
+
+### Distribución solicitada — 01/12/2026
+
+Reordenar el DOM para que Empresa, Modalidad, Jornada y Contrato formen la primera fila, con etiqueta encima y controles del mismo tamaño. Empresa conserva su buscador. La segunda fila contiene Áreas, Distancia máxima y Limpiar filtros. Ambos botones de limpieza responsivos se conservan con sus IDs/eventos, pero se sitúan en esa segunda fila, sin duplicación visible. Cuatro columnas en ordenador, dos en tableta de 601–780 px y una en móvil hasta 600 px. El panel móvil sigue cerrado inicialmente; no cambian valores, consultas ni lógica de recuperación. Renovar caché y verificar apertura de Empresa, otros desplegables, distancia y limpieza sin desbordamientos. Solo preview.
 
 ## Datos y veracidad
 
@@ -32,7 +40,7 @@ El evento existente de uso de filtros podrá añadir las tres clases de filtro a
 
 ## Validación y aceptación
 
-Pruebas focalizadas de clasificación con datos explícitos, desconocidos, negados y contradictorios; independencia entre jornada y contrato; parcial e intensiva compatibles; indefinido y fijo discontinuo diferenciados. Cubrir combinaciones, reset, parámetros inválidos, enlaces compartidos y equivalencia entre búsqueda estática/local. Verificar que lista y mapa derivan del mismo conjunto antes de aplicar la zona visible.
+Pruebas focalizadas de clasificación con datos explícitos, desconocidos, negados y contradictorios; independencia entre jornada y contrato; horario intensivo sin inferir duración; indefinido y fijo discontinuo diferenciados. Cubrir combinaciones, reset, parámetros inválidos, enlaces compartidos y equivalencia entre búsqueda estática/local. Verificar que lista y mapa derivan del mismo conjunto antes de aplicar la zona visible.
 
 Ejecutar tipos, pruebas pertinentes y build estático. Revisar visualmente móvil (390 px), tableta (768 px) y ordenador (1440 px): apertura del panel, teclado/foco, ausencia de desbordamiento, selección, vacíos y limpieza. Comprobar el mapa real y mostrar la URL de pruebas al usuario. Documentar cobertura observada y cualquier limitación pendiente; no afirmar QA físico si solo se emula un viewport.
 

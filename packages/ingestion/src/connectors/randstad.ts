@@ -50,7 +50,7 @@ export function adaptRandstadListing(html:string,checkedAt:string,resolveCity:Ci
 
 interface RandstadApiOffer {
   offerId?:unknown;title?:unknown;company?:unknown;date?:unknown;description?:unknown;requirements?:unknown;conditions?:unknown;
-  url?:unknown;province?:unknown;city?:unknown;publicationCompanyBusiness?:unknown;workModality?:unknown;
+  url?:unknown;province?:unknown;city?:unknown;publicationCompanyBusiness?:unknown;workModality?:unknown;contractType?:unknown;journalType?:unknown;
 }
 
 interface RandstadPage {
@@ -62,6 +62,9 @@ function object(value:unknown):Record<string,unknown>|null {
 }
 
 function text(value:unknown):string {return typeof value==='string'?value.trim():'';}
+
+/** Randstad returns named facets as {id,name}; older snapshots used strings. */
+function facetLabel(value:unknown):string {return text(value)||text(object(value)?.name);}
 
 function parseRandstadApiPage(value:unknown,expectedPage:number):RandstadPage {
   const payload=object(value),pagination=object(payload?.pagination);
@@ -112,11 +115,13 @@ function adaptRandstadApiOffer(offer:RandstadApiOffer,checkedAt:string,resolveCi
   const employer=text(offer.publicationCompanyBusiness)||text(offer.company)||'Randstad';
   const description=[...paragraphs(offer.description),...paragraphs(offer.requirements),...paragraphs(offer.conditions)];
   if(!description.length)description.push(`Oferta publicada por ${employer} para ${city}.`,'Consulta el detalle completo en la ficha original.');
-  const remote=/remot|teletrabajo/i.test(text(offer.workModality));
+  const modality=facetLabel(offer.workModality),schedule=facetLabel(offer.journalType),contract=facetLabel(offer.contractType);
+  const remote=/^(?:teletrabajo|remoto|remota|remote)$/i.test(modality);
+  const hybrid=/h[ií]brid|combinada/i.test(modality);
   return {kind:'job',sourceId,source:'Randstad · portal oficial',id:`RANDSTAD-${id}`,title,employer,
     city:resolved?.city??city,province:province.name,region:province.region,
-    category:'otros',categoryLabel:'Otros',regime:remote?'Remoto':'Oferta de empleo',places:null,
-    paragraphs:description,sourceUrl:url,publishedAt,checkedAt,closingDate:null,salary:null,
+    category:'otros',categoryLabel:'Otros',regime:remote?'Remoto':hybrid?'Híbrido':'Oferta de empleo',places:null,
+    employmentHints:{modality,schedule:schedule?`Jornada ${schedule.toLocaleLowerCase('es')}`:'',contract},paragraphs:description,sourceUrl:url,publishedAt,checkedAt,closingDate:null,salary:null,
     applicationRegistration:'external_required',selection:null,location:remote?null:resolved?.location??null};
 }
 
