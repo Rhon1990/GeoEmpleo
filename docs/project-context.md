@@ -1,5 +1,13 @@
 # GeoEmpleo360 — Contexto del proyecto
 
+## Filtros de empleo y recuperación del mapa — producción 02/12/2026
+
+El PR [#71](https://github.com/Rhon1990/GeoEmpleo/pull/71) integró en `main` modalidad, jornada y contrato, la sincronización de lista y mapa con la zona visible, la recuperación explícita de búsquedas vacías y los ajustes de distribución de filtros. En la fila de áreas, el carril ocupa el espacio disponible tanto con «Limpiar filtros» visible como oculto. La clasificación de condiciones sigue siendo conservadora: «No indicado» cubre información que la fuente no permite acreditar.
+
+El workflow [46844751677](https://github.com/Rhon1990/GeoEmpleo/actions/runs/46844751677) terminó con `success` para el commit `2e325d1a4f5b094fc6420782ee4a950de8566680`: recuperó y comparó el catálogo público, publicó en Firebase Hosting y verificó por HTTPS interfaz e índice completo/resumido en `geoempleo360.com` y `geoempleo-49978.web.app`. Una comprobación directa posterior confirmó en ambos dominios `styles.css?v=20261202-category-rail-width` y `app.mjs?v=20261202-category-alias`. La suite tras integrar `main` pasó 734 pruebas JavaScript, 76 casos Python, tipos y OpenAPI. La revisión de tamaños fue en navegador; quedan fuera dispositivos físicos y la veracidad individual de cada ficha externa.
+
+Los apartados siguientes titulados «vista previa» documentan el desarrollo y sus resultados históricos. Sus afirmaciones «sin main» o «sin producción» quedaron sustituidas por este registro de publicación.
+
 ## Ajustes tras la auditoría de pantallas — vista previa 02/12/2026
 
 En ventanas horizontales de 781 px o más y hasta 668 px de alto, la página puede desplazarse y conserva 420 px de altura para el conjunto lista/mapa; en 844×390 ya no se comprime a 141 px. Se unificaron los IDs históricos `oficios` y `tecnico` bajo una sola faceta visible «Oficios técnicos» (`tecnico`), tanto en la consulta local como en la estática; los enlaces antiguos con `category=oficios` siguen mostrando las mismas ofertas. La fuente ISS pasa a emitir `tecnico` en próximas capturas. En el catálogo de prueba, el filtro reúne 25 ofertas y aparece una sola opción.
