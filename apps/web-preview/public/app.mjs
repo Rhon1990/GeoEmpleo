@@ -1,25 +1,27 @@
-import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261118-optional-territories';
+import {createEmptyMapRecovery,frameRecoveryResults} from './map-empty-results.mjs?v=20261201-clear-recovery';
+import {employmentLabels,readEmploymentFilters} from './employment.mjs?v=20261201-modality-2';
+import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261202-category-alias';
 import {distanceKm} from './geography.mjs';
-import {createGoogleMap,markerGroups} from './google-map.mjs?v=20261128-group-popup';
+import {createGoogleMap,markerGroups} from './google-map.mjs?v=20261201-recovery-ux';
 import {createMapLoadingState} from './map-loading.mjs';
-import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs';
-import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261128-search-intent';
-import {requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261125-location-modal';
+import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261201-recovery-ux';
+import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261201-map-list-sync';
+import {requestPassiveLocation,requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261201-recovery-ux';
 import {installMapActionHints} from './map-action-hints.mjs?v=20261124-long-press-hints';
 import {referencePlaceZoom} from './reference-places.mjs?v=20261118-locality-search-ux';
 import {beginNewSearch,captureDetailPosition,createJobInteraction,finishDetailInteraction,restoreJobFocus} from './job-interaction.mjs?v=20261116-detail-close-reset';
 import {createWorkspaceView,createDisclosure} from './workspace-view.mjs';
-import {offerIdFromUrl,shareableOfferUrl,offerShareMessage,shareOffer} from './search-share.mjs?v=20261125-share-message';
+import {offerIdFromUrl,shareableOfferUrl,offerShareMessage,shareOffer} from './search-share.mjs?v=20261201-modality-2';
 import {createRetentionStore} from './retention.mjs?v=20261117-today-offers';
 import {dayInSpain,isOfferOnDay} from './today-offers.mjs';
-import {siteFetch} from './static-data.mjs?v=20261118-optional-territories';
-import {createAnalyticsController,isAdministrativeReferrer,isProductionAnalyticsHost,loadFirebaseAnalytics} from './analytics.mjs';
+import {siteFetch} from './static-data.mjs?v=20261202-category-alias';
+import {createAnalyticsController,isAdministrativeReferrer,isProductionAnalyticsHost,loadFirebaseAnalytics} from './analytics.mjs?v=20261201-modality-2';
 import {loadAdSensePublisher,requestAdSlot,validAdSensePublisher,watchAdStatus} from './adsense.mjs';
 import {observeAdsToggle} from './ad-toggle.mjs';
 import {selectableTerritories,territorySelection} from './territories.mjs?v=20261118-territory-views';
 import {placeCommunities,placeProvinces} from './place-suggestions.mjs?v=20261118-place-hierarchy';
 import {territoryBounds} from './territory-views.mjs';
-import {enhanceSearchableSelect} from './searchable-select.mjs?v=20261125-mobile-search-focus';
+import {enhanceSearchableSelect} from './searchable-select.mjs?v=20261201-filter-lists';
 import {createPlaceHierarchy} from './place-hierarchy.mjs?v=20261125-short-viewport-menu';
 import {createMobileOfferCarousel,featuredMapOfferId,mobileOfferCarouselSlides} from './mobile-offer-carousel.mjs?v=20261116-mobile-featured-pin';
 import {createCameraPreview} from './camera-preview.mjs?v=20261125-camera-preview';
@@ -108,6 +110,10 @@ const list = document.querySelector('#job-list');
 const detail = document.querySelector('#job-detail');
 const about = document.querySelector('#about-dialog');
 let calls = [];
+const employmentFilters={modality:'',schedule:'',contract:''};
+const employmentSelects=Object.fromEntries(Object.keys(employmentFilters).map(key=>[key,document.querySelector(`#${key}-filter`)]));
+const employmentControls=Object.fromEntries(Object.entries(employmentSelects).map(([key,select])=>[key,enhanceSearchableSelect(select,{label:{modality:'Modalidad',schedule:'Jornada',contract:'Contrato'}[key],searchable:false})]));
+function syncEmploymentFilters(){for(const [key,select]of Object.entries(employmentSelects)){select.value=employmentFilters[key];select.dataset.active=String(Boolean(employmentFilters[key]));employmentControls[key].refresh();}}
 let category = '';
 let employer = '';
 let origin = cameraPreview?.origin??null;
@@ -235,7 +241,7 @@ todayButton.addEventListener('click',()=>{
   todayOnly=!todayOnly;
   void analyticsController.track('ui_action',{action:todayOnly?'show_today_offers':'hide_today_offers'});
   todayButton.setAttribute('aria-pressed',String(todayOnly));
-  requestSearch({immediate:true,force:true});
+  requestSearch({immediate:true,force:true,intent:'manual'});
 });
 featuredPrevious.addEventListener('click',()=>moveMobileCarousel(-1));
 featuredNext.addEventListener('click',()=>moveMobileCarousel(1));
@@ -259,6 +265,7 @@ else {
   });
 }
 const activeGeography = () => searchGeography(origin,radiusInput.value,Boolean(location.value));
+const activeMapGeography=()=>({...activeGeography(),bounds:mapController?(mapIsVisible()?mapController.bounds()??searchBounds:searchBounds):null});
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -297,7 +304,7 @@ function syncSavedButtons() {
 
 function syncFavoritesCount() {
   const count=retention.savedOffers().length;
-  favoritesButton.textContent=`(${count}) Favoritos`;
+  favoritesButton.textContent=`Favoritos (${count})`;
 }
 
 function materialIcon(className) {
@@ -478,7 +485,7 @@ function renderDetail(call) {
   brandLogo.src=brand.src; brandLogo.alt=brand.alt; brandLogo.loading='lazy'; brandLogo.decoding='async';
   brandHeader.append(brandLogo,element('p',`${call.employer} · ${call.city}, ${call.province}`,'detail-employer'));
   const facts = element('dl', undefined, 'detail-facts');
-  for (const [label, value] of [['Plazas',placesLabel(call)],['Régimen',call.regime],['Retribución',presentation.salaryLabel],['Ubicación',presentation.locationLabel],[dates.publication.label,dates.publication.value],[dates.checked.label,dates.checked.value],['Fin de publicación',call.closingDate?date(call.closingDate):'No indicada; comprueba vigencia en el origen']]) {
+  for (const [label, value] of [['Plazas',placesLabel(call)],['Régimen',call.regime],...employmentLabels(call).map(([key,label])=>[{modality:'Modalidad',schedule:'Jornada',contract:'Contrato'}[key],label]),['Retribución',presentation.salaryLabel],['Ubicación',presentation.locationLabel],[dates.publication.label,dates.publication.value],[dates.checked.label,dates.checked.value],['Fin de publicación',call.closingDate?date(call.closingDate):'No indicada; comprueba vigencia en el origen']]) {
     const fact = element('div'); fact.append(element('dt', label), element('dd', value)); facts.append(fact);
   }
   body.append(brandHeader,title,detailActions(call,presentation),facts);
@@ -621,30 +628,32 @@ function visibleCards(results) {
   });
 }
 
-function todayCount(result,geography=activeGeography()) {
+function todayCount(result,geography=activeMapGeography()) {
   return geography.radiusKm!==null
-    ?visibleMapJobs(result,geography.origin,geography.radiusKm).filter(call=>isOfferOnDay(call,activeDay)).length
+    ?visibleMapJobs(result,geography.origin,geography.radiusKm,geography.bounds).filter(call=>isOfferOnDay(call,activeDay)).length
     :result?.todayTotal??0;
 }
 
 function render() {
-  const geography=activeGeography();
+  const geography=activeMapGeography();
   const results=searchCalls(calls,geography);
-  const mapResults=visibleMapJobs(page,geography.origin,geography.radiusKm);
+  const mapResults=visibleMapJobs(page,geography.origin,geography.radiusKm,geography.bounds);
   if(geography.origin&&!todayOnly)results.sort((a,b)=>distanceKm(geography.origin,a.location?.point)-distanceKm(geography.origin,b.location?.point));
   list.replaceChildren(...visibleCards(results));
   renderMobileOfferCarousel(mapController?mapResults:[]);
-  todayButton.hidden=todayCount(page,geography)===0;
+  todayButton.hidden=!todayOnly&&todayCount(page,geography)===0;
   todayButton.setAttribute('aria-pressed',String(todayOnly));
-  const countPresentation=resultCountPresentation(page,{hasBounds:Boolean(searchBounds),radiusKm:geography.radiusKm,radiusCount:mapResults.length});
+  const countPresentation=resultCountPresentation(mapController&&page?{...page,total:mapResults.length}:page,{hasBounds:Boolean(searchBounds),radiusKm:geography.radiusKm,radiusCount:mapResults.length});
   const todayVisibleCount=geography.radiusKm!==null?mapResults.length:page?.total??0;
   document.querySelector('#result-count').textContent=todayOnly?`${todayVisibleCount.toLocaleString('es-ES')} ${todayVisibleCount===1?'oferta':'ofertas'} del día ${searchBounds?'en esta zona':'en tu búsqueda'}`:countPresentation.title;
   document.querySelector('#result-scope').textContent=todayOnly?'Publicadas o detectadas hoy':countPresentation.scope;
   const summary=resultSummary(results);
-  document.querySelector('#result-summary').textContent=todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:page?.truncated?`Mostrando 300 de ${page.total} tarjetas · El mapa incluye todos los puntos`:summary;
-  const filtersActive=hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,radius:radiusInput.value,originSource,todayOnly});
+  document.querySelector('#result-summary').textContent=results.length===0?'':todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:page?.truncated?`Mostrando 300 de ${page.total} tarjetas · El mapa incluye todos los puntos`:summary;
+  const filtersActive=hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,...employmentFilters,radius:radiusInput.value,originSource,todayOnly});
   document.querySelector('#empty-state').hidden=loadError||list.getAttribute('aria-busy')==='true'||results.length>0||mapResults.length>0;
-  document.querySelector('#empty-clear').hidden=!filtersActive;
+  employerFilter.dataset.active=String(Boolean(employer));
+  const advancedCount=activeAdvancedFilterCount({employer,category,...employmentFilters,radius:radiusInput.value});
+  document.querySelector('#mobile-filter-count').textContent=advancedCount?` (${advancedCount})`:'';
   document.querySelector('#clear-filters').hidden=!filtersActive;
   document.querySelector('#mobile-clear-filters').hidden=!filtersActive;
   updateMapWithoutLosingJobs(mapController,mapResults,geography.origin,geography.radiusKm,()=>{
@@ -654,12 +663,14 @@ function render() {
     mapMessage.textContent='El mapa no está disponible ahora. Puedes seguir consultando las ofertas en la lista.';
     mapLoadingState.fail();
   });
+  recoverEmptyMap(page,{failed:loadError});
   syncJobInteraction(interaction.snapshot());
   const params=new URLSearchParams();
   if(query.value)params.set('q',query.value);
   if(location.value)params.set('city',location.value);
   if(category)params.set('category',category);
   if(employer)params.set('employer',employer);
+  for(const [key,value]of Object.entries(employmentFilters))if(value)params.set(key,value);
   if(sharedOfferId)params.set('oferta',sharedOfferId);
   if(previewLocationUnavailable)params.set('locationPreview','unavailable');
   if(cameraPreview)params.set('cameraPreview','1');
@@ -688,17 +699,65 @@ function updateFacets(facets) {
   syncCategories();
 }
 
+const emptyMapRecovery=createEmptyMapRecovery();
+const mapFeedback=document.querySelector('#map-empty-feedback');
+const mapFeedbackText=document.querySelector('#map-empty-message');
+const mapFeedbackAction=document.querySelector('#map-empty-action');
+let mapRecoveryAction=null;
+const hasRestrictedSearchArea=()=>hasActiveSearchFilters({territory:location.value,radius:radiusInput.value,originSource});
+
+function recoverEmptyMap(result,{failed=false}={}) {
+  const geography=activeMapGeography();
+  const state=emptyMapRecovery.resolve({
+    visibleCount:visibleMapJobs(result,geography.origin,geography.radiusKm,geography.bounds).length,
+    total:result?.catalogTotal??0,mappedTotal:result?.catalogMappedTotal??0,
+    restricted:hasRestrictedSearchArea(),hasFilters:hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,...employmentFilters,radius:radiusInput.value,originSource,todayOnly}),failed,atOverview:mapController?.isOverview()??false,
+  });
+  mapFeedback.hidden=state.kind==='hidden'||!mapController;
+  mapFeedbackText.textContent=state.message??'';
+  mapRecoveryAction=state.action;
+  recoverySecondaryAction=state.secondaryAction;
+  for(const [button,label]of [[mapFeedbackAction,state.label],[mapFeedbackSecondary,state.secondaryLabel],[document.querySelector('#empty-primary'),state.label],[document.querySelector('#empty-clear'),state.secondaryLabel]]){
+    button.hidden=!label;button.textContent=label??'';
+  }
+  document.querySelector('#empty-title').textContent=result?.catalogTotal>0?'No hay ofertas en esta zona':'No hay ofertas con estos filtros';
+  document.querySelector('#empty-message').textContent=state.description??state.message??'';
+  if(state.kind==='hidden')document.querySelector('#empty-state').hidden=true;
+}
+
+function performRecoveryAction(action){
+  if(action==='clear'){clear();return;}
+  if(action!=='expand')return;
+  beginNewSearch(interaction,document.querySelector('#results'));
+  if(hasRestrictedSearchArea()){
+    location.value='';selectedTerritoryBounds=null;territoryFocusPending=null;
+    radiusInput.value='0';
+    if(originSource==='manual'){origin=null;originSource='none';originInput.value='';radiusInput.disabled=true;setOriginStatus('Búsqueda ampliada a toda España.');}
+    syncRadiusControls();placeHierarchy.reset();syncLocationSummary();searchBounds=null;
+    requestSearch({immediate:true,force:true,skipMapBounds:true,intent:'manual'});
+    expandAfterSearch=true;
+  }else if(page?.nationalMapBounds){
+    emptyMapRecovery.overviewShown();frameRecoveryResults(mapController);recoverEmptyMap(page);
+  }
+}
+const mapFeedbackSecondary=document.querySelector('#map-empty-secondary');
+let recoverySecondaryAction=null;
+for(const button of [mapFeedbackAction,document.querySelector('#empty-primary')])button.addEventListener('click',()=>performRecoveryAction(mapRecoveryAction));
+for(const button of [mapFeedbackSecondary,document.querySelector('#empty-clear')])button.addEventListener('click',()=>performRecoveryAction(recoverySecondaryAction));
+for(const name of ['pointerdown','wheel','keydown'])mapHost.addEventListener(name,()=>{
+  emptyMapRecovery.navigate();expandAfterSearch=false;
+},{passive:true});
+let expandAfterSearch=false;
 let searchIntent='map';
 const searchIntentTracker=createSearchIntentTracker();
 const search=createViewportSearch({
   fetchImpl:siteFetch,
-  onLoading(){list.setAttribute('aria-busy','true');document.querySelector('#search-status').textContent='Actualizando ofertas de la zona…';mapLoadingState.searchStarted();},
+  onLoading(){mapFeedback.hidden=true;list.setAttribute('aria-busy','true');document.querySelector('#search-status').textContent='Actualizando ofertas de la zona…';mapLoadingState.searchStarted();},
   onResult(result){
     if(!Array.isArray(result.jobs)||!Array.isArray(result.mapJobs)||!result.facets)throw new Error('Respuesta de catálogo inválida');
-    if(todayOnly&&todayCount(result)===0){
-      todayOnly=false;todayButton.hidden=true;todayButton.setAttribute('aria-pressed','false');
-      requestSearch({immediate:true,force:true});
-      return;
+    if(expandAfterSearch){
+      expandAfterSearch=false;
+      if(result.nationalMapBounds&&mapController){emptyMapRecovery.overviewShown();frameRecoveryResults(mapController);}
     }
     calls=result.jobs;page=result;loadError=false;
     updateFacets(result.facets);
@@ -716,7 +775,7 @@ const search=createViewportSearch({
     }
   },
   onError(){
-    searchIntentTracker.finish();
+    searchIntentTracker.finish();expandAfterSearch=false;
     calls=[];page=null;loadError=true;list.setAttribute('aria-busy','false');render();mapLoadingState.searchFinished();
     document.querySelector('#result-count').textContent='No se pudo actualizar esta zona';
     document.querySelector('#search-status').textContent='Comprueba la conexión y pulsa Buscar oportunidades para reintentar.';
@@ -724,7 +783,7 @@ const search=createViewportSearch({
 });
 
 function requestSearch({immediate=false,force=false,allowList=false,skipMapBounds=false,intent='map'}={}) {
-  if(intent==='manual')searchIntentTracker.markManual();
+  if(intent==='manual'){searchIntentTracker.markManual();emptyMapRecovery.filterChanged();expandAfterSearch=false;}
   if(mapStarting&&!mapController&&!allowList)return;
   activeDay=dayInSpain();
   if(!skipMapBounds)searchBounds=resolveSearchBounds(mapController?.bounds(),mapIsVisible(),searchBounds,territoryFocusPending!==null);
@@ -734,6 +793,7 @@ function requestSearch({immediate=false,force=false,allowList=false,skipMapBound
   if(location.value)params.set('city',location.value);
   if(category)params.set('category',category);
   if(employer)params.set('employer',employer);
+  for(const [key,value]of Object.entries(employmentFilters))if(value)params.set(key,value);
   params.set('day',activeDay);
   if(todayOnly)params.set('onlyToday','1');
   searchIntent=searchIntentTracker.forRequest(intent);
@@ -773,6 +833,8 @@ function clear() {
   mapController?.cancelOriginSelection();
   territoryFocusPending=null;selectedTerritoryBounds=null;
   query.value = ''; location.value = ''; category = ''; employer = '';
+  for(const key of Object.keys(employmentFilters))employmentFilters[key]='';
+  syncEmploymentFilters();
   employerFilter.value='';searchableEmployer.refresh();
   originRevision++;radiusInput.value='0';
   locationAttemptFailed=false;locationTrigger.removeAttribute('data-location-state');locationTrigger.removeAttribute('title');
@@ -880,8 +942,9 @@ async function useMyLocation({interactive=false}={}) {
     const position=previewLocationUnavailable?{status:'unavailable'}:interactive?await requestLocationWithPermission({
       permission:async()=>navigator.permissions?(await navigator.permissions.query({name:'geolocation'})).state:'prompt',
       confirm:()=>showLocationPermission('prompt'),locate:()=>locateOnce(),denied:()=>{void showLocationPermission('denied');},
-    }):await locateOnce();
+    }):await requestPassiveLocation({permission:async()=>navigator.permissions?(await navigator.permissions.query({name:'geolocation'})).state:'prompt',locate:()=>locateOnce()});
     if(originRevision!==revision)return;
+    if(position.status==='idle'){setOriginStatus('Elige una localidad o pulsa Usar mi ubicación para buscar cerca de ti.');locationTrigger.removeAttribute('data-location-state');syncLocationSummary();return position;}
     if(position.status==='cancelled'){setOriginStatus('Puedes elegir una localidad o usar el mapa.');locationTrigger.removeAttribute('data-location-state');syncLocationSummary();return position;}
     if(position.status==='located') {
       originInput.value='';
@@ -894,9 +957,7 @@ async function useMyLocation({interactive=false}={}) {
       setOriginStatus(locationFeedbackMessage(position.status));
       locationTrigger.title=originStatus.textContent;
       locationTrigger.dataset.locationState='error';
-      if(position.status==='denied'){
-        if(!interactive)void showLocationPermission('denied');
-      }else void showLocationFailure(position.status);
+      if(interactive&&position.status!=='denied')void showLocationFailure(position.status);
     }
     return position;
   }finally{locating=false;locationTrigger.removeAttribute('aria-busy');document.querySelector('#use-location').disabled=false;}
@@ -931,7 +992,7 @@ const placeHierarchy=createPlaceHierarchy({
 });
 function cancelPlaceSearch(){placeHierarchy.cancel();}
 function commitRadius(){
-  searchIntentTracker.markManual();
+  searchIntentTracker.markManual();emptyMapRecovery.filterChanged();
   beginNewSearch(interaction,document.querySelector('#results'));
   void analyticsController.track('filter_used',{filter_type:'distance'});
   render();
@@ -1018,9 +1079,14 @@ document.querySelector('#employer-filter').addEventListener('change',event=>{
   employer=event.currentTarget.value;
   requestSearch({immediate:true,force:true,intent:'manual'});
 });
+for(const [key,select]of Object.entries(employmentSelects))select.addEventListener('change',()=>{
+  beginNewSearch(interaction,document.querySelector('#results'));
+  employmentFilters[key]=select.value;syncEmploymentFilters();
+  void analyticsController.track('filter_used',{filter_type:key});
+  requestSearch({immediate:true,force:true,intent:'manual'});
+});
 document.querySelector('#clear-filters').addEventListener('click',clear);
 document.querySelector('#mobile-clear-filters').addEventListener('click',clear);
-document.querySelector('#empty-clear').addEventListener('click',clear);
 document.querySelector('#close-detail').addEventListener('click',()=>detail.close());
 detail.addEventListener('close',()=>{
   detailRequest?.abort();detailRequest=null;
@@ -1049,6 +1115,8 @@ const initialParams=new URLSearchParams(window.location.search);
 query.value=initialParams.get('q')??'';
 employer=initialParams.get('employer')??'';
 category=initialParams.get('category')??'';
+try{Object.assign(employmentFilters,readEmploymentFilters(initialParams));}catch{/* Ignore unsupported shared conditions; selectors stay unfiltered. */}
+syncEmploymentFilters();
 const initialTerritory=initialParams.get('city');
 if(initialTerritory&&selectableTerritories([initialTerritory]).length){const option=element('option',initialTerritory);option.value=initialTerritory;location.append(option);location.value=initialTerritory;placeHierarchy.setTerritory(initialTerritory);syncLocationSummary();territoryFocusPending=initialTerritory;}
 syncLocationSummary();

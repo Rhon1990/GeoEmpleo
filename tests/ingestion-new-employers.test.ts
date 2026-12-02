@@ -111,3 +111,17 @@ test('Clece usa el municipio español de su tablón y omite países ajenos',()=>
   assert.equal(adaptCleceOffer({...offer,city:'Lisboa, Lisboa, Portugal, 12000'},checkedAt,resolveCity),null);
   assert.equal(adaptCleceOffer({...offer,city:'Madrid, Lisboa, España, 28028'},checkedAt,resolveCity),null);
 });
+
+test('Randstad conserva modalidad, jornada y contrato de los objetos oficiales sin confundir la combinada con remoto',async()=>{
+ const modalities=['Presencial','Teletrabajo','Combinada (teletrabajo y presencial)','Posibilidad de teletrabajo'];
+ const result=modalities.map((name,index)=>({offerId:3025302+index,title:'Contable',date:'2026-11-23T02:00:00',description:'Modalidad de teletrabajo los viernes.',url:`https://www.randstad.es/candidatos/ofertas-empleo/oferta/contable-${3025302+index}`,province:{name:'Madrid'},city:{name:'Madrid'},workModality:{id:index+1,name},journalType:{id:'6',name:'Completa'},contractType:{id:'2',name:'Temporal'}}));
+ const fetchImpl=(async()=>new Response(JSON.stringify({pagination:{page:0,elements:300,totalCount:4,pageCount:1,totalPages:1,hasNext:false,hasPrev:false},result}),{headers:{'content-type':'application/json'}})) as typeof fetch;
+ const jobs=await fetchRandstadOffers(checkedAt,resolveCity,fetchImpl);
+ assert.deepEqual(jobs[0]?.employmentHints,{modality:'Presencial',schedule:'Jornada completa',contract:'Temporal'});
+ assert.equal(jobs[1]?.location,null);
+ assert.ok(jobs[2]?.location);assert.ok(jobs[3]?.location);
+ const {employmentConditions}=await import('../apps/web-preview/public/employment.mjs');
+ assert.deepEqual(jobs.map(x=>employmentConditions(x).modality),['onsite','remote','hybrid',null]);
+ assert.deepEqual(employmentConditions(jobs[0]).schedule,['full_time']);
+ assert.equal(employmentConditions(jobs[0]).contract,'temporary');
+});

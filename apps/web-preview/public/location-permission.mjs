@@ -22,3 +22,11 @@ export function shouldSimulateLocationUnavailable(hostname,search) {
   return ['localhost','127.0.0.1'].includes(hostname)
     && new URLSearchParams(search).get('locationPreview')==='unavailable';
 }
+
+/** Loading the page must never trigger a permission prompt. */
+export async function requestPassiveLocation({permission,locate}) {
+  let state;
+  try {state=await permission();}catch{return {status:'idle'};}
+  if(state==='granted')return locate();
+  return {status:state==='denied'?'denied':'idle'};
+}

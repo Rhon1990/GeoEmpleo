@@ -1,4 +1,5 @@
 const previewAssets = new Map([
+  ['/employment.mjs', ['employment.mjs','text/javascript; charset=utf-8']],
   ['/publicar', ['publish.html','text/html; charset=utf-8']],
   ['/gestionar', ['manage.html','text/html; charset=utf-8']],
   ['/publish.mjs', ['publish.mjs','text/javascript; charset=utf-8']],
@@ -38,6 +39,7 @@ const previewAssets = new Map([
   ['/google-map.mjs', ['google-map.mjs','text/javascript; charset=utf-8']],
   ['/map-camera.mjs', ['map-camera.mjs','text/javascript; charset=utf-8']],
   ['/camera-preview.mjs', ['camera-preview.mjs','text/javascript; charset=utf-8']],
+  ['/map-empty-results.mjs', ['map-empty-results.mjs','text/javascript; charset=utf-8']],
   ['/map-search.mjs', ['map-search.mjs','text/javascript; charset=utf-8']],
   ['/location-permission.mjs', ['location-permission.mjs','text/javascript; charset=utf-8']],
   ['/map-action-hints.mjs', ['map-action-hints.mjs','text/javascript; charset=utf-8']],

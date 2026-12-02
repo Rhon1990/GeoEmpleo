@@ -1,4 +1,4 @@
-const allowedParameters=['q','city','category','employer'];
+const allowedParameters=['q','city','category','employer','modality','schedule','contract'];
 
 /** @param {string} currentUrl */
 export function shareableSearchUrl(currentUrl) {

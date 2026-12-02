@@ -1,4 +1,4 @@
-import {shareableSearchUrl} from './search-share.mjs';
+import {shareableSearchUrl} from './search-share.mjs?v=20261201-employment-filters';
 
 const storageKey='geoempleo-retention-v1';
 const maxSearches=10;

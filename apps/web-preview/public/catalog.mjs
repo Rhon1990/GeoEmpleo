@@ -1,3 +1,4 @@
+import {matchesEmployment} from './employment.mjs?v=20261201-modality-2';
 import {matchesGeography} from './geography.mjs';
 import {samePlaceProvince} from './place-suggestions.mjs?v=20261118-place-hierarchy';
 
@@ -10,10 +11,19 @@ import {samePlaceProvince} from './place-suggestions.mjs?v=20261118-place-hierar
  * @property {string} province
  * @property {string} region
  * @property {string} category
+ * @property {{modality?:string,schedule?:string,contract?:string}} [employmentHints]
  * @property {string} categoryLabel
- * @property {{point?:number[]|null}} location
+ * @property {{point?:number[]|null}|null} location
  */
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es').trim();
+
+const canonicalCategory = category => category === 'oficios' ? 'tecnico' : category;
+
+/** @param {Call[]} calls */
+export function categoryFacets(calls) {
+  return [...new Map(calls.map(call=>[canonicalCategory(call.category),call.categoryLabel]))]
+    .map(([id,label])=>({id,label}));
+}
 
 export function employerFacet(value, sourceId = '') {
   if(sourceId==='talentclue-mcdonalds')return {id:'mcdonalds',label:'McDonald’s'};
@@ -24,7 +34,7 @@ export function employerFacet(value, sourceId = '') {
   return {id:normalized.replace(/[^\p{L}\p{N}]+/gu,'-'),label:value};
 }
 
-/** @param {Call[]} calls @param {{q?:string, city?:string, category?:string, employer?:string,origin?:number[]|null,radiusKm?:number|null,bounds?:number[]|null}} filters */
+/** @param {Call[]} calls @param {{q?:string, city?:string, category?:string, employer?:string,modality?:string,schedule?:string,contract?:string,origin?:number[]|null,radiusKm?:number|null,bounds?:number[]|null}} filters */
 export function searchCalls(calls, filters = {}) {
   const terms = normalize(filters.q ?? '').split(/\s+/).filter(Boolean);
   const territory = normalize(filters.city ?? '');
@@ -34,7 +44,8 @@ export function searchCalls(calls, filters = {}) {
     return terms.every(term => text.includes(term))
       && (!territory || [call.city, call.province, call.region].some(value => normalize(value) === territory) || samePlaceProvince(call.province,filters.city))
       && (!employer || employerFacet(call.employer,call.sourceId).id === employerFacet(employer).id)
-      && (!filters.category || call.category === filters.category)
+      && (!filters.category || canonicalCategory(call.category) === canonicalCategory(filters.category))
+      && matchesEmployment(call,filters)
       && matchesGeography(call,filters);
   });
 }

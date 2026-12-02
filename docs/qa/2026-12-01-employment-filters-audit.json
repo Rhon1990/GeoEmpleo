@@ -1,0 +1,1476 @@
+{
+  "checkedAt": "2026-12-01T08:36:17.359Z",
+  "catalogCheckedAt": "2026-12-01T04:01:12.071Z",
+  "total": 29349,
+  "sourceCount": 56,
+  "employerCount": 68,
+  "recordsChecked": 29349,
+  "requests": 17408,
+  "detailChecks": 546,
+  "failures": [],
+  "employers": [
+    {
+      "id": "adecco",
+      "name": "Adecco",
+      "total": 3419,
+      "sources": [
+        "adecco-oficial"
+      ],
+      "known": {
+        "modality": 6,
+        "schedule": 25,
+        "contract": 20
+      },
+      "cases": 128
+    },
+    {
+      "id": "faster-empleo",
+      "name": "Faster Empleo",
+      "total": 215,
+      "sources": [
+        "bizneo-faster"
+      ],
+      "known": {
+        "modality": 1,
+        "schedule": 61,
+        "contract": 34
+      },
+      "cases": 128
+    },
+    {
+      "id": "iman",
+      "name": "IMAN",
+      "total": 4143,
+      "sources": [
+        "bizneo-iman"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 31,
+        "contract": 62
+      },
+      "cases": 128
+    },
+    {
+      "id": "carrefour",
+      "name": "Carrefour",
+      "total": 991,
+      "sources": [
+        "carrefour-talentforjobs"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 10
+      },
+      "cases": 128
+    },
+    {
+      "id": "decathlon",
+      "name": "Decathlon",
+      "total": 366,
+      "sources": [
+        "talentclue-decathlon"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 6,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "terra-natura",
+      "name": "Terra Natura",
+      "total": 6,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "indra",
+      "name": "Indra",
+      "total": 513,
+      "sources": [
+        "successfactors-indra"
+      ],
+      "known": {
+        "modality": 14,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "michael-page-intermediaria-",
+      "name": "Michael Page (intermediaria)",
+      "total": 2390,
+      "sources": [
+        "michael-page-oficial"
+      ],
+      "known": {
+        "modality": 19,
+        "schedule": 5,
+        "contract": 3
+      },
+      "cases": 128
+    },
+    {
+      "id": "primark",
+      "name": "Primark",
+      "total": 99,
+      "sources": [
+        "radancy-primark"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 99,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "oferta-gestionada-por-sef-murcia",
+      "name": "Oferta gestionada por SEF Murcia",
+      "total": 167,
+      "sources": [
+        "sef-murcia"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 58,
+        "contract": 145
+      },
+      "cases": 128
+    },
+    {
+      "id": "capgemini",
+      "name": "Capgemini",
+      "total": 45,
+      "sources": [
+        "successfactors-capgemini"
+      ],
+      "known": {
+        "modality": 7,
+        "schedule": 2,
+        "contract": 4
+      },
+      "cases": 128
+    },
+    {
+      "id": "deloitte",
+      "name": "Deloitte",
+      "total": 316,
+      "sources": [
+        "successfactors-deloitte"
+      ],
+      "known": {
+        "modality": 22,
+        "schedule": 0,
+        "contract": 2
+      },
+      "cases": 128
+    },
+    {
+      "id": "ey",
+      "name": "EY",
+      "total": 198,
+      "sources": [
+        "successfactors-ey"
+      ],
+      "known": {
+        "modality": 103,
+        "schedule": 4,
+        "contract": 1
+      },
+      "cases": 128
+    },
+    {
+      "id": "ilunion",
+      "name": "ILUNION",
+      "total": 416,
+      "sources": [
+        "successfactors-ilunion"
+      ],
+      "known": {
+        "modality": 39,
+        "schedule": 147,
+        "contract": 157
+      },
+      "cases": 128
+    },
+    {
+      "id": "kpmg",
+      "name": "KPMG",
+      "total": 177,
+      "sources": [
+        "successfactors-kpmg"
+      ],
+      "known": {
+        "modality": 38,
+        "schedule": 7,
+        "contract": 1
+      },
+      "cases": 128
+    },
+    {
+      "id": "melia-hotels-international",
+      "name": "Meliá Hotels International",
+      "total": 218,
+      "sources": [
+        "successfactors-melia"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 20,
+        "contract": 17
+      },
+      "cases": 128
+    },
+    {
+      "id": "vithas",
+      "name": "Vithas",
+      "total": 22,
+      "sources": [
+        "successfactors-vithas"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 6,
+        "contract": 8
+      },
+      "cases": 128
+    },
+    {
+      "id": "synergie",
+      "name": "Synergie",
+      "total": 1204,
+      "sources": [
+        "synergie-oficial"
+      ],
+      "known": {
+        "modality": 4,
+        "schedule": 36,
+        "contract": 16
+      },
+      "cases": 128
+    },
+    {
+      "id": "acciona",
+      "name": "Acciona",
+      "total": 242,
+      "sources": [
+        "acciona-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 10,
+        "contract": 5
+      },
+      "cases": 128
+    },
+    {
+      "id": "alcampo",
+      "name": "Alcampo",
+      "total": 640,
+      "sources": [
+        "talentforjobs-alcampo"
+      ],
+      "known": {
+        "modality": 1,
+        "schedule": 1,
+        "contract": 242
+      },
+      "cases": 128
+    },
+    {
+      "id": "oferta-publicada-por-la-junta-de-andalucia",
+      "name": "Oferta publicada por la Junta de Andalucía",
+      "total": 4,
+      "sources": [
+        "andalucia-entidades"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 3
+      },
+      "cases": 128
+    },
+    {
+      "id": "grupo-an",
+      "name": "Grupo AN",
+      "total": 13,
+      "sources": [
+        "bizneo-grupo-an"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "iss-facility-services",
+      "name": "ISS Facility Services",
+      "total": 13,
+      "sources": [
+        "bizneo-iss"
+      ],
+      "known": {
+        "modality": 5,
+        "schedule": 11,
+        "contract": 11
+      },
+      "cases": 128
+    },
+    {
+      "id": "plenergy",
+      "name": "Plenergy",
+      "total": 50,
+      "sources": [
+        "bizneo-plenergy"
+      ],
+      "known": {
+        "modality": 12,
+        "schedule": 1,
+        "contract": 36
+      },
+      "cases": 128
+    },
+    {
+      "id": "telepizza",
+      "name": "Telepizza",
+      "total": 105,
+      "sources": [
+        "bizneo-telepizza"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 97
+      },
+      "cases": 128
+    },
+    {
+      "id": "clece",
+      "name": "Clece",
+      "total": 308,
+      "sources": [
+        "successfactors-clece"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 1
+      },
+      "cases": 128
+    },
+    {
+      "id": "grupo-disa",
+      "name": "Grupo DISA",
+      "total": 66,
+      "sources": [
+        "disa-empleo"
+      ],
+      "known": {
+        "modality": 2,
+        "schedule": 45,
+        "contract": 44
+      },
+      "cases": 128
+    },
+    {
+      "id": "domusvi",
+      "name": "DomusVi",
+      "total": 351,
+      "sources": [
+        "bizneo-domusvi"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 1
+      },
+      "cases": 128
+    },
+    {
+      "id": "el-jornalero-portal-de-ofertas-",
+      "name": "El Jornalero (portal de ofertas)",
+      "total": 88,
+      "sources": [
+        "el-jornalero-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "el-corte-ingles",
+      "name": "El Corte Inglés",
+      "total": 352,
+      "sources": [
+        "elcorteingles-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 4,
+        "contract": 12
+      },
+      "cases": 128
+    },
+    {
+      "id": "grupo-eulen",
+      "name": "Grupo Eulen",
+      "total": 513,
+      "sources": [
+        "taleo-eulen"
+      ],
+      "known": {
+        "modality": 3,
+        "schedule": 201,
+        "contract": 288
+      },
+      "cases": 128
+    },
+    {
+      "id": "oferta-gestionada-por-lanbide",
+      "name": "Oferta gestionada por Lanbide",
+      "total": 615,
+      "sources": [
+        "lanbide-euskadi"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 209,
+        "contract": 245
+      },
+      "cases": 128
+    },
+    {
+      "id": "lidl-espana",
+      "name": "Lidl España",
+      "total": 175,
+      "sources": [
+        "lidl-search-api"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 133,
+        "contract": 19
+      },
+      "cases": 128
+    },
+    {
+      "id": "manpower-intermediaria-",
+      "name": "Manpower (intermediaria)",
+      "total": 705,
+      "sources": [
+        "manpower-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 4,
+        "contract": 6
+      },
+      "cases": 128
+    },
+    {
+      "id": "mercadona",
+      "name": "Mercadona",
+      "total": 266,
+      "sources": [
+        "mercadona-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "quironsalud",
+      "name": "Quirónsalud",
+      "total": 320,
+      "sources": [
+        "talentclue-quironsalud"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 3,
+        "contract": 2
+      },
+      "cases": 128
+    },
+    {
+      "id": "rpo",
+      "name": "RPO",
+      "total": 553,
+      "sources": [
+        "randstad-oficial"
+      ],
+      "known": {
+        "modality": 18,
+        "schedule": 129,
+        "contract": 256
+      },
+      "cases": 128
+    },
+    {
+      "id": "randstad",
+      "name": "Randstad",
+      "total": 5912,
+      "sources": [
+        "randstad-oficial"
+      ],
+      "known": {
+        "modality": 179,
+        "schedule": 1343,
+        "contract": 1889
+      },
+      "cases": 128
+    },
+    {
+      "id": "fundacion-randstad",
+      "name": "Fundación Randstad",
+      "total": 156,
+      "sources": [
+        "randstad-oficial"
+      ],
+      "known": {
+        "modality": 6,
+        "schedule": 44,
+        "contract": 66
+      },
+      "cases": 128
+    },
+    {
+      "id": "mapfre",
+      "name": "MAPFRE",
+      "total": 54,
+      "sources": [
+        "successfactors-mapfre"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 20,
+        "contract": 15
+      },
+      "cases": 128
+    },
+    {
+      "id": "mcdonalds",
+      "name": "McDonald’s",
+      "total": 818,
+      "sources": [
+        "talentclue-mcdonalds"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 4,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "alsea",
+      "name": "Alsea",
+      "total": 11,
+      "sources": [
+        "teamtailor-alsea"
+      ],
+      "known": {
+        "modality": 7,
+        "schedule": 0,
+        "contract": 2
+      },
+      "cases": 128
+    },
+    {
+      "id": "dia",
+      "name": "DIA",
+      "total": 92,
+      "sources": [
+        "teamtailor-dia"
+      ],
+      "known": {
+        "modality": 8,
+        "schedule": 48,
+        "contract": 66
+      },
+      "cases": 128
+    },
+    {
+      "id": "leroy-merlin",
+      "name": "Leroy Merlin",
+      "total": 287,
+      "sources": [
+        "teamtailor-leroy"
+      ],
+      "known": {
+        "modality": 8,
+        "schedule": 0,
+        "contract": 99
+      },
+      "cases": 128
+    },
+    {
+      "id": "sacyr",
+      "name": "Sacyr",
+      "total": 79,
+      "sources": [
+        "sacyr-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 1,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "temporing",
+      "name": "Temporing",
+      "total": 513,
+      "sources": [
+        "teamtailor-temporing"
+      ],
+      "known": {
+        "modality": 5,
+        "schedule": 304,
+        "contract": 129
+      },
+      "cases": 128
+    },
+    {
+      "id": "kfc-amrest",
+      "name": "KFC · AmRest",
+      "total": 36,
+      "sources": [
+        "amrest-kfc"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "elpozo-alimentacion",
+      "name": "Elpozo Alimentación",
+      "total": 13,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "stef",
+      "name": "STEF",
+      "total": 61,
+      "sources": [
+        "stef-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 3,
+        "contract": 18
+      },
+      "cases": 128
+    },
+    {
+      "id": "hepabiotic",
+      "name": "Hepabiotic",
+      "total": 1,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "fripozo",
+      "name": "Fripozo",
+      "total": 4,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "palancares",
+      "name": "Palancares",
+      "total": 1,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "banco-santander",
+      "name": "Banco Santander",
+      "total": 86,
+      "sources": [
+        "workday-santander"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "sediasa-alimentacion",
+      "name": "Sediasa Alimentación",
+      "total": 4,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "coviran",
+      "name": "Covirán",
+      "total": 6,
+      "sources": [
+        "bizneo-coviran"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 5,
+        "contract": 5
+      },
+      "cases": 128
+    },
+    {
+      "id": "procavi",
+      "name": "Procavi",
+      "total": 3,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "job-talent",
+      "name": "Job&Talent",
+      "total": 15,
+      "sources": [
+        "lever-jobandtalent"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 1
+      },
+      "cases": 128
+    },
+    {
+      "id": "repsol",
+      "name": "Repsol",
+      "total": 18,
+      "sources": [
+        "workday-repsol"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "elecnor",
+      "name": "Elecnor",
+      "total": 76,
+      "sources": [
+        "elecnor-oficial"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "skydance-animation-madrid",
+      "name": "Skydance Animation Madrid",
+      "total": 2,
+      "sources": [
+        "lever-skydance"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "grupo-corporativo-fuertes",
+      "name": "Grupo Corporativo Fuertes",
+      "total": 1,
+      "sources": [
+        "successfactors-grupo-fuertes"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "gi-group",
+      "name": "Gi Group",
+      "total": 504,
+      "sources": [
+        "gigroup-oficial"
+      ],
+      "known": {
+        "modality": 44,
+        "schedule": 155,
+        "contract": 217
+      },
+      "cases": 128
+    },
+    {
+      "id": "accenture",
+      "name": "Accenture",
+      "total": 272,
+      "sources": [
+        "workday-accenture"
+      ],
+      "known": {
+        "modality": 129,
+        "schedule": 3,
+        "contract": 21
+      },
+      "cases": 128
+    },
+    {
+      "id": "oferta-publicada-por-ecyl",
+      "name": "Oferta publicada por ECYL",
+      "total": 36,
+      "sources": [
+        "ecyl-castilla-leon"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 16,
+        "contract": 13
+      },
+      "cases": 128
+    },
+    {
+      "id": "ayuntamiento-de-manzanares",
+      "name": "Ayuntamiento de Manzanares",
+      "total": 1,
+      "sources": [
+        "boe"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "diputacion-provincial-de-malaga",
+      "name": "Diputación Provincial de Málaga",
+      "total": 1,
+      "sources": [
+        "boe"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "instituto-municipal-reus-cultura",
+      "name": "Instituto Municipal Reus Cultura",
+      "total": 1,
+      "sources": [
+        "boe"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    },
+    {
+      "id": "ayuntamiento-de-fuentiduena-de-tajo",
+      "name": "Ayuntamiento de Fuentidueña de Tajo",
+      "total": 1,
+      "sources": [
+        "boe"
+      ],
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      },
+      "cases": 128
+    }
+  ],
+  "sources": [
+    {
+      "id": "adecco-oficial",
+      "total": 3419,
+      "known": {
+        "modality": 6,
+        "schedule": 25,
+        "contract": 20
+      }
+    },
+    {
+      "id": "bizneo-faster",
+      "total": 215,
+      "known": {
+        "modality": 1,
+        "schedule": 61,
+        "contract": 34
+      }
+    },
+    {
+      "id": "bizneo-iman",
+      "total": 4143,
+      "known": {
+        "modality": 0,
+        "schedule": 31,
+        "contract": 62
+      }
+    },
+    {
+      "id": "carrefour-talentforjobs",
+      "total": 991,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 10
+      }
+    },
+    {
+      "id": "talentclue-decathlon",
+      "total": 366,
+      "known": {
+        "modality": 0,
+        "schedule": 6,
+        "contract": 0
+      }
+    },
+    {
+      "id": "successfactors-grupo-fuertes",
+      "total": 33,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "successfactors-indra",
+      "total": 513,
+      "known": {
+        "modality": 14,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "michael-page-oficial",
+      "total": 2390,
+      "known": {
+        "modality": 19,
+        "schedule": 5,
+        "contract": 3
+      }
+    },
+    {
+      "id": "radancy-primark",
+      "total": 99,
+      "known": {
+        "modality": 0,
+        "schedule": 99,
+        "contract": 0
+      }
+    },
+    {
+      "id": "sef-murcia",
+      "total": 167,
+      "known": {
+        "modality": 0,
+        "schedule": 58,
+        "contract": 145
+      }
+    },
+    {
+      "id": "successfactors-capgemini",
+      "total": 45,
+      "known": {
+        "modality": 7,
+        "schedule": 2,
+        "contract": 4
+      }
+    },
+    {
+      "id": "successfactors-deloitte",
+      "total": 316,
+      "known": {
+        "modality": 22,
+        "schedule": 0,
+        "contract": 2
+      }
+    },
+    {
+      "id": "successfactors-ey",
+      "total": 198,
+      "known": {
+        "modality": 103,
+        "schedule": 4,
+        "contract": 1
+      }
+    },
+    {
+      "id": "successfactors-ilunion",
+      "total": 416,
+      "known": {
+        "modality": 39,
+        "schedule": 147,
+        "contract": 157
+      }
+    },
+    {
+      "id": "successfactors-kpmg",
+      "total": 177,
+      "known": {
+        "modality": 38,
+        "schedule": 7,
+        "contract": 1
+      }
+    },
+    {
+      "id": "successfactors-melia",
+      "total": 218,
+      "known": {
+        "modality": 0,
+        "schedule": 20,
+        "contract": 17
+      }
+    },
+    {
+      "id": "successfactors-vithas",
+      "total": 22,
+      "known": {
+        "modality": 0,
+        "schedule": 6,
+        "contract": 8
+      }
+    },
+    {
+      "id": "synergie-oficial",
+      "total": 1204,
+      "known": {
+        "modality": 4,
+        "schedule": 36,
+        "contract": 16
+      }
+    },
+    {
+      "id": "acciona-oficial",
+      "total": 242,
+      "known": {
+        "modality": 0,
+        "schedule": 10,
+        "contract": 5
+      }
+    },
+    {
+      "id": "talentforjobs-alcampo",
+      "total": 640,
+      "known": {
+        "modality": 1,
+        "schedule": 1,
+        "contract": 242
+      }
+    },
+    {
+      "id": "andalucia-entidades",
+      "total": 4,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 3
+      }
+    },
+    {
+      "id": "bizneo-grupo-an",
+      "total": 13,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "bizneo-iss",
+      "total": 13,
+      "known": {
+        "modality": 5,
+        "schedule": 11,
+        "contract": 11
+      }
+    },
+    {
+      "id": "bizneo-plenergy",
+      "total": 50,
+      "known": {
+        "modality": 12,
+        "schedule": 1,
+        "contract": 36
+      }
+    },
+    {
+      "id": "bizneo-telepizza",
+      "total": 105,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 97
+      }
+    },
+    {
+      "id": "successfactors-clece",
+      "total": 308,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 1
+      }
+    },
+    {
+      "id": "disa-empleo",
+      "total": 66,
+      "known": {
+        "modality": 2,
+        "schedule": 45,
+        "contract": 44
+      }
+    },
+    {
+      "id": "bizneo-domusvi",
+      "total": 351,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 1
+      }
+    },
+    {
+      "id": "el-jornalero-oficial",
+      "total": 88,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "elcorteingles-oficial",
+      "total": 352,
+      "known": {
+        "modality": 0,
+        "schedule": 4,
+        "contract": 12
+      }
+    },
+    {
+      "id": "taleo-eulen",
+      "total": 513,
+      "known": {
+        "modality": 3,
+        "schedule": 201,
+        "contract": 288
+      }
+    },
+    {
+      "id": "lanbide-euskadi",
+      "total": 615,
+      "known": {
+        "modality": 0,
+        "schedule": 209,
+        "contract": 245
+      }
+    },
+    {
+      "id": "lidl-search-api",
+      "total": 175,
+      "known": {
+        "modality": 0,
+        "schedule": 133,
+        "contract": 19
+      }
+    },
+    {
+      "id": "manpower-oficial",
+      "total": 705,
+      "known": {
+        "modality": 0,
+        "schedule": 4,
+        "contract": 6
+      }
+    },
+    {
+      "id": "mercadona-oficial",
+      "total": 266,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "talentclue-quironsalud",
+      "total": 320,
+      "known": {
+        "modality": 0,
+        "schedule": 3,
+        "contract": 2
+      }
+    },
+    {
+      "id": "randstad-oficial",
+      "total": 6621,
+      "known": {
+        "modality": 203,
+        "schedule": 1516,
+        "contract": 2211
+      }
+    },
+    {
+      "id": "successfactors-mapfre",
+      "total": 54,
+      "known": {
+        "modality": 0,
+        "schedule": 20,
+        "contract": 15
+      }
+    },
+    {
+      "id": "talentclue-mcdonalds",
+      "total": 818,
+      "known": {
+        "modality": 0,
+        "schedule": 4,
+        "contract": 0
+      }
+    },
+    {
+      "id": "teamtailor-alsea",
+      "total": 11,
+      "known": {
+        "modality": 7,
+        "schedule": 0,
+        "contract": 2
+      }
+    },
+    {
+      "id": "teamtailor-dia",
+      "total": 92,
+      "known": {
+        "modality": 8,
+        "schedule": 48,
+        "contract": 66
+      }
+    },
+    {
+      "id": "teamtailor-leroy",
+      "total": 287,
+      "known": {
+        "modality": 8,
+        "schedule": 0,
+        "contract": 99
+      }
+    },
+    {
+      "id": "sacyr-oficial",
+      "total": 79,
+      "known": {
+        "modality": 0,
+        "schedule": 1,
+        "contract": 0
+      }
+    },
+    {
+      "id": "teamtailor-temporing",
+      "total": 513,
+      "known": {
+        "modality": 5,
+        "schedule": 304,
+        "contract": 129
+      }
+    },
+    {
+      "id": "amrest-kfc",
+      "total": 36,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "stef-oficial",
+      "total": 61,
+      "known": {
+        "modality": 0,
+        "schedule": 3,
+        "contract": 18
+      }
+    },
+    {
+      "id": "workday-santander",
+      "total": 86,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "bizneo-coviran",
+      "total": 6,
+      "known": {
+        "modality": 0,
+        "schedule": 5,
+        "contract": 5
+      }
+    },
+    {
+      "id": "lever-jobandtalent",
+      "total": 15,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 1
+      }
+    },
+    {
+      "id": "workday-repsol",
+      "total": 18,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "elecnor-oficial",
+      "total": 76,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "lever-skydance",
+      "total": 2,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    },
+    {
+      "id": "gigroup-oficial",
+      "total": 504,
+      "known": {
+        "modality": 44,
+        "schedule": 155,
+        "contract": 217
+      }
+    },
+    {
+      "id": "workday-accenture",
+      "total": 272,
+      "known": {
+        "modality": 129,
+        "schedule": 3,
+        "contract": 21
+      }
+    },
+    {
+      "id": "ecyl-castilla-leon",
+      "total": 36,
+      "known": {
+        "modality": 0,
+        "schedule": 16,
+        "contract": 13
+      }
+    },
+    {
+      "id": "boe",
+      "total": 4,
+      "known": {
+        "modality": 0,
+        "schedule": 0,
+        "contract": 0
+      }
+    }
+  ],
+  "limitations": [
+    "Prueba exhaustiva del snapshot y de ambas vías de búsqueda; no verifica en vivo cada ficha externa.",
+    "Ausencia de modalidad, jornada o contrato no se interpreta como una condición concreta.",
+    "No sustituye la revisión visual tras reiniciar el servidor local con el código actual."
+  ]
+}

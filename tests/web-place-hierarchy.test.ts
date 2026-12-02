@@ -36,7 +36,7 @@ test('las tres pestañas permanecen recogidas y abren su lista con buscador',()=
 });
 
 test('el panel móvil reserva altura según el contenido real del menú abierto',()=>{
- assert.match(html,/select-controls\.css\?v=20261125-short-viewport-menu/);
+ assert.match(html,/select-controls\.css\?v=20261201-distance-control/);
  assert.match(app,/from '\.\/place-hierarchy\.mjs\?v=20261125-short-viewport-menu'/);
  assert.match(styles,/\.location-panel:has\(\.place-hierarchy-menu:not\(\[hidden\]\)\)\{[^}]*min-height:min\(calc\(240px \+ var\(--place-menu-height,0px\)\),82dvh\)/);
  assert.doesNotMatch(styles,/\.location-panel:has\(\.place-hierarchy-menu:not\(\[hidden\]\)\)\{[^}]*min-height:min\(560px/);

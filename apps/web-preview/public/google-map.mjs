@@ -1,6 +1,6 @@
 import {isPoint} from './geography.mjs';
 import {createOriginSelection} from './map-state.mjs';
-import {boundsCameraTarget,createCameraTransition,radiusBounds} from './map-camera.mjs?v=20261125-radius-camera';
+import {SPAIN_OVERVIEW_CAMERA,isSpainOverviewCamera,boundsCameraTarget,createCameraTransition,radiusBounds} from './map-camera.mjs?v=20261201-recovery-ux';
 
 let sdkPromise;
 
@@ -200,7 +200,8 @@ export async function createGoogleMap(host,config,events,initial={}) {
     focus(point,zoom=10) {if(!isPoint(point))return;transition.animate({center:[...point],zoom});},
     fitArea(bounds) {animateToBounds(bounds,60);},
     fitRadius(origin,radiusKm) {if(!isPoint(origin)||!Number.isFinite(radiusKm)||radiusKm<=0)return;animateToBounds(radiusBounds(origin,radiusKm),60,origin);},
-    overview() {transition.animate({center:[-3.5,39.7],zoom:6});},
+    overview() {transition.animate(SPAIN_OVERVIEW_CAMERA);},
+    isOverview() {return isSpainOverviewCamera(currentCamera());},
     chooseOrigin() {originSelection.arm();map.setOptions({draggableCursor:'crosshair'});},
     cancelOriginSelection() {originSelection.cancel();map.setOptions({draggableCursor:null});},
     bounds() {const bounds = map.getBounds(); if (!bounds) return null; return [bounds.getSouthWest().lng(),bounds.getSouthWest().lat(),bounds.getNorthEast().lng(),bounds.getNorthEast().lat()];},

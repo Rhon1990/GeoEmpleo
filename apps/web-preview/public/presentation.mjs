@@ -106,6 +106,11 @@ export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radi
   if(unmapped)parts.push(`${format(unmapped)} sin punto en el mapa`);
   return {title,scope:parts.join(' · ')};
  }
+ if(hasBounds){
+  const parts=[`${format(total)} ${total===1?'oferta coincide':'ofertas coinciden'} con tus filtros`,`${format(mapped)} con ubicación verificable`];
+  if(unmapped)parts.push(`${format(unmapped)} sin punto en el mapa`);
+  return {title:`${format(page.total)} ${page.total===1?'oferta':'ofertas'} en esta zona`,scope:total?parts.join(' · '):''};
+ }
  const title=`${format(total)} ${total===1?'oferta real':'ofertas reales'}`;
  if(total===0)return {title,scope:''};
  const parts=[`${format(mapped)} con ubicación verificable`];
