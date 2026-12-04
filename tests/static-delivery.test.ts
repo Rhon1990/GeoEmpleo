@@ -143,6 +143,8 @@ test('el total nacional no cambia al activar el mapa y distingue ofertas sin pun
   const filtered=await (await fetchData('/api/jobs?q=Operario&bounds=-4.5,40.6,-4,40.9')).json();
   assert.equal(filtered.catalogTotal,2);
   assert.equal(filtered.catalogMappedTotal,1);
+  assert.equal(filtered.inventoryTotal,3);
+  assert.equal(filtered.inventoryMappedTotal,2);
 });
 test('el catálogo estático cuenta y filtra ofertas del día sin usar la última visita',async()=>{
  const data={checkedAt:'2026-10-22',calls:[

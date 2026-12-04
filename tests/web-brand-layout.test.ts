@@ -193,7 +193,8 @@ test('stylesheet and application cache keys identify the viewport and category f
     attribute(stylesheet, 'href')!,
     /(?:[?&]v=)20261202-category-rail-width(?:&|$)/,
   );
-  assert.match(html, /app\.mjs\?v=20261202-category-alias/);
+  assert.match(html, /app\.mjs\?v=20261204-visible-count/);
+  assert.match(app, /presentation\.mjs\?v=20261204-visible-count/);
 });
 
 test('about dialog identifies the released web interface version', () => {

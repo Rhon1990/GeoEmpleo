@@ -14,8 +14,11 @@ test('devuelve solo ofertas del viewport y resúmenes sin descripción',()=>fixt
  const page=await store.query(new URLSearchParams({bounds:'-2,37,0,39',q:'TECNICO'}));
  assert.equal(page.total,1);assert.deepEqual(page.jobs.map(j=>j.id),['inside']);assert.equal('paragraphs' in page.jobs[0],false);
  assert.equal(page.catalogTotal,3);assert.equal(page.catalogMappedTotal,2);
+ assert.equal(page.inventoryTotal,3);assert.equal(page.inventoryMappedTotal,2);
  const unbounded=await store.query(new URLSearchParams({q:'TECNICO'}));
  assert.equal(unbounded.total,3);assert.equal(unbounded.catalogTotal,3);assert.equal(unbounded.catalogMappedTotal,2);
+ const filtered=await store.query(new URLSearchParams({q:'inexistente'}));
+ assert.equal(filtered.catalogTotal,0);assert.equal(filtered.inventoryTotal,3);assert.equal(filtered.inventoryMappedTotal,2);
  assert.deepEqual((await store.detail('inside'))?.paragraphs,['Detalle completo']);assert.equal(await store.detail('missing'),null);
  assert.ok(page.facets.categories.some((c:{id:string})=>c.id==='tecnico'));
 }));

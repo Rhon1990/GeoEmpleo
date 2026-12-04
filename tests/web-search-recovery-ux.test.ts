@@ -18,10 +18,10 @@ test('cero coincidencias ofrece limpiar los filtros sin duplicar la acción',()=
  const state=createEmptyMapRecovery().resolve({...empty,total:0,mappedTotal:0});
  assert.equal(state.action,'clear');assert.equal(state.secondaryAction,undefined);
 });
-test('el titular distingue cero en la zona de las 65 coincidencias de la búsqueda',()=>{
- const result=resultCountPresentation({catalogTotal:65,catalogMappedTotal:48,total:0},{hasBounds:true});
- assert.equal(result.title,'0 ofertas en esta zona');assert.match(result.scope,/65.*filtros/);
- assert.match(result.scope,/17.*sin punto/);
+test('el titular distingue cero visibles del total general cuando la búsqueda encuentra ofertas',()=>{
+ const result=resultCountPresentation({inventoryTotal:100,inventoryMappedTotal:80,catalogTotal:65,catalogMappedTotal:48,total:0},{hasBounds:true});
+ assert.equal(result.title,'0 ofertas visibles');assert.match(result.scope,/100 ofertas en total/);
+ assert.match(result.scope,/20.*sin punto/);
 });
 test('el contador avanzado incluye condiciones y distancia pero omite controles que están fuera del panel',async()=>{
  const {activeAdvancedFilterCount}=await import('../apps/web-preview/public/map-search.mjs');
@@ -55,9 +55,9 @@ test('lista y puntos usan exactamente el mismo encuadre y excluyen ofertas sin p
  assert.deepEqual(cards,['inside']);assert.deepEqual(markers,cards);
 });
 
-test('el titular de la lista cuenta las mismas ocho ofertas que se ven en el mapa',()=>{
- const view=resultCountPresentation({catalogTotal:17,catalogMappedTotal:11,total:8},{hasBounds:true});
- assert.equal(view.title,'8 ofertas en esta zona');assert.match(view.scope,/17.*filtros/);
+test('el resumen distingue las ofertas filtradas de las ocho visibles en el mapa',()=>{
+ const view=resultCountPresentation({inventoryTotal:100,inventoryMappedTotal:80,catalogTotal:17,catalogMappedTotal:11,total:8},{hasBounds:true});
+ assert.equal(view.title,'8 ofertas visibles');assert.match(view.scope,/100 ofertas en total/);
 });
 
 test('la recuperación ofrece limpiar cuando hay filtros y la ayuda de lista no repite el título',()=>{

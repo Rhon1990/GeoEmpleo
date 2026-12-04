@@ -1,5 +1,9 @@
 # GeoEmpleo360 — Contexto del proyecto
 
+## Resumen del catálogo y zona visible — vista previa 04/12/2026
+
+La rama `codex/results-summary-preview` muestra como titular las ofertas visibles que cumplen la búsqueda en el encuadre del mapa; el número cambia con la zona y los filtros. Debajo muestra el total de ofertas del catálogo completo, con y sin ubicación verificable, sin confundirlo con las coincidencias filtradas. La respuesta local y la estática conservan por separado `inventoryTotal`/`inventoryMappedTotal` (catálogo completo) y `catalogTotal`/`catalogMappedTotal` (búsqueda filtrada). La línea siguiente resume plazas indicadas y ofertas sin cifra para las ofertas con punto visibles en el mapa; si la lista se limita a 300 tarjetas, un aviso separado conserva esa aclaración. El listado y los marcadores siguen usando el mismo encuadre y filtros. La vista local usa una copia del catálogo público comprobada el 04/12/2026; no se ha integrado ni publicado este ajuste.
+
 ## Filtros de empleo y recuperación del mapa — producción 02/12/2026
 
 El PR [#71](https://github.com/Rhon1990/GeoEmpleo/pull/71) integró en `main` modalidad, jornada y contrato, la sincronización de lista y mapa con la zona visible, la recuperación explícita de búsquedas vacías y los ajustes de distribución de filtros. En la fila de áreas, el carril ocupa el espacio disponible tanto con «Limpiar filtros» visible como oculto. La clasificación de condiciones sigue siendo conservadora: «No indicado» cubre información que la fuente no permite acreditar.
@@ -36,7 +40,7 @@ Verificado en 390×844, 768×1024 y 1440×900, sin desbordamiento: selección, r
 
 ## Recuperación de mapas vacíos — vista previa 01/12/2026
 
-**Estado vigente, sustituye los enfoques anteriores:** lista, carrusel, puntos y titular utilizan la misma zona visible del mapa y los mismos filtros. La pestaña Ofertas ya no muestra coincidencias de fuera del encuadre. El titular informa «N ofertas en esta zona» y el contexto distingue coincidencias generales y ubicaciones verificables. Las ofertas sin punto verificable no se presentan como ofertas de esa zona.
+**Estado publicado el 01/12/2026:** lista, carrusel y puntos utilizan la misma zona visible del mapa y los mismos filtros. La pestaña Ofertas ya no muestra coincidencias de fuera del encuadre. El titular de esa versión informa «N ofertas en esta zona» y el contexto distingue coincidencias generales y ubicaciones verificables. La vista previa del 04/12/2026 restaura el total filtrado como titular, según la sección inicial. Las ofertas sin punto verificable no se presentan como ofertas de esa zona.
 
 Las búsquedas vacías conservan centro y zoom. El usuario decide mediante «Ampliar búsqueda» (cámara peninsular exacta de «Ver España»: −3,5/39,7, zoom 6) o «Limpiar filtros», cuando hay criterios activos. Si ya está en esa cámara, no se repite la ampliación. Las restricciones geográficas explícitas solo se liberan con «Buscar en toda España», manteniendo las condiciones de empleo. Lista y mapa comparten acciones; no se muestra confirmación sobre mapas con puntos.
 
