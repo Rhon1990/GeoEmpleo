@@ -1,14 +1,14 @@
 # GeoEmpleo360 — Contexto del proyecto
 
-## Cinco empresas autorizadas — preparación local 04/12/2026
+## Cinco empresas autorizadas — integración de producción 04/12/2026
 
-El usuario confirma autorización de Grupo Crit, Ferrovial, Moeve, BP y Galp, incluidos los logotipos. Quedan sustituidas las notas históricas que señalaban falta de permiso para esas cinco empresas. La rama `codex/five-authorized-employers` prepara fuentes oficiales de España con datos factuales y enlaces; la autorización no acredita por sí sola el acceso técnico ni una captura completa.
+El usuario confirma autorización de Grupo Crit, Ferrovial, Moeve, BP y Galp, incluidos los logotipos. Quedan sustituidas las notas históricas que señalaban falta de permiso para esas cinco empresas. La rama `codex/five-authorized-employers` implementa fuentes oficiales de España con datos factuales y enlaces. El usuario autorizó su integración y publicación el 04/12/2026 tras la revisión QA.
 
-El usuario exige revisar primero la página de pruebas. No se autoriza merge ni publicación con esta preparación. Especificación aprobada: `superpowers/specs/2026-12-04-five-authorized-employers-design.md`. El catálogo público se conserva; la copia de prueba bajo `var/ingestion/five-authorized/` parte de 30.029 ofertas, checkedAt `2026-12-04T04:01:11.447Z`.
+Especificación aprobada: `superpowers/specs/2026-12-04-five-authorized-employers-design.md`. QA aprobó el código tras `npm run check` (777 pruebas Node, TypeScript, OpenAPI y 76 fixtures Python), build estático con el catálogo de prueba y revisión visual en escritorio, tableta y móvil. El catálogo público se conserva durante las capturas; el catálogo de pruebas bajo `var/ingestion/five-authorized/` parte de 30.029 ofertas, checkedAt `2026-12-04T04:01:11.447Z`.
 
 Capturas locales completas del 04/12/2026: Grupo Crit, 980 ofertas españolas (968 con punto); Ferrovial, 124 (99 con punto); Moeve, 55 (25 con punto); Galp, 13 (4 con punto). BP verificó cero ofertas para España; queda como conector activo para futuras capturas. Workday limitó una solicitud al offset 40; tras enfriar, se reanudó desde las páginas guardadas y se completó el listado (offsets 0–120). El conector ahora espacia páginas nuevas cinco segundos, respeta `Retry-After` y hace un solo reintento acotado. Ferrovial pasa a `active` en registro/runner tras validar total, país, IDs y paginación completa. El catálogo de pruebas parte de 30.029 ofertas y contiene 31.201; 26.931 tienen punto municipal y 4.270 no. Incluye 59 fuentes. Archivo local ignorado: `var/ingestion/five-authorized/preview-calls.json`. Estas cifras son de prueba, no del catálogo de producción ni una garantía de vigencia posterior.
 
-En la vista de prueba se sustituyó el icono cuadrado erróneo de Ferrovial por su logotipo horizontal oficial y se corrigió el recorte de títulos largos: las tarjetas crecen con el contenido, sin superponer título y ubicación. Verificado en 98 ofertas Ferrovial en la vista nacional; ninguna tarjeta se solapa. Sigue sin publicarse en producción.
+En la vista de prueba se sustituyó el icono cuadrado erróneo de Ferrovial por su logotipo horizontal oficial y se corrigió el recorte de títulos largos: las tarjetas crecen con el contenido, sin superponer título y ubicación. Verificado en 98 ofertas Ferrovial en la vista nacional; ninguna tarjeta se solapa. El orden de despliegue autorizado es integrar el código, ejecutar la actualización diaria y publicar la interfaz solo después de validar el catálogo capturado. Añadir resultado e IDs de los workflows tras completar la publicación.
 
 ## Resumen del catálogo y zona visible — vista previa 04/12/2026
 
