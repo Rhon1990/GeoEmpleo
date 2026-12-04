@@ -4,7 +4,7 @@ import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261202-category-
 import {distanceKm} from './geography.mjs';
 import {createGoogleMap,markerGroups} from './google-map.mjs?v=20261201-recovery-ux';
 import {createMapLoadingState} from './map-loading.mjs';
-import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261201-recovery-ux';
+import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261204-visible-count';
 import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261201-map-list-sync';
 import {requestPassiveLocation,requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261201-recovery-ux';
 import {installMapActionHints} from './map-action-hints.mjs?v=20261124-long-press-hints';
@@ -647,8 +647,8 @@ function render() {
   const todayVisibleCount=geography.radiusKm!==null?mapResults.length:page?.total??0;
   document.querySelector('#result-count').textContent=todayOnly?`${todayVisibleCount.toLocaleString('es-ES')} ${todayVisibleCount===1?'oferta':'ofertas'} del día ${searchBounds?'en esta zona':'en tu búsqueda'}`:countPresentation.title;
   document.querySelector('#result-scope').textContent=todayOnly?'Publicadas o detectadas hoy':countPresentation.scope;
-  const summary=resultSummary(results);
-  document.querySelector('#result-summary').textContent=results.length===0?'':todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:page?.truncated?`Mostrando 300 de ${page.total} tarjetas · El mapa incluye todos los puntos`:summary;
+  const summary=resultSummary(mapController?mapResults:results);
+  document.querySelector('#result-summary').textContent=results.length===0?'':todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:summary;
   const filtersActive=hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,...employmentFilters,radius:radiusInput.value,originSource,todayOnly});
   document.querySelector('#empty-state').hidden=loadError||list.getAttribute('aria-busy')==='true'||results.length>0||mapResults.length>0;
   employerFilter.dataset.active=String(Boolean(employer));
@@ -765,7 +765,7 @@ const search=createViewportSearch({
     list.setAttribute('aria-busy','false');render();mapLoadingState.searchFinished();
     if(result.total===0&&!todayOnly)void analyticsController.track(searchIntent==='manual'?'search_no_results':'map_no_results');
     searchIntentTracker.finish();
-    document.querySelector('#search-status').textContent=searchBounds?'Ofertas de la zona visible del mapa.':mapController?'Búsqueda sin área de mapa, limitada a 300 ofertas. Abre el mapa para acotar la zona.':'Mapa no disponible; búsqueda en lista con transferencia limitada.';
+    document.querySelector('#search-status').textContent=searchBounds?`Ofertas de la zona visible del mapa.${result.truncated?' La lista muestra hasta 300 tarjetas; el mapa incluye todos los puntos.':''}`:mapController?'Búsqueda sin área de mapa, limitada a 300 ofertas. Abre el mapa para acotar la zona.':'Mapa no disponible; búsqueda en lista con transferencia limitada.';
     if(territoryFocusPending!==null){
       const territory=territoryFocusPending;territoryFocusPending=null;
       if(territory===location.value&&mapController){

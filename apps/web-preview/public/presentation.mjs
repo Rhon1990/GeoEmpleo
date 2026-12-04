@@ -91,31 +91,34 @@ export function resultSummary(results) {
  const known=results.reduce((total,call)=>total+(call.places??0),0);
  const unknown=results.filter(call=>call.places==null).length;
  if(known===0)return 'Consulta condiciones y vigencia en cada anuncio';
- return `${known} plazas indicadas${unknown?` · ${unknown} ${unknown===1?'oferta sin cifra de plazas':'ofertas sin cifra de plazas'}`:''}`;
+ const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
+ return `${format(known)} plazas indicadas${unknown?` · ${format(unknown)} ${unknown===1?'oferta sin cifra de plazas':'ofertas sin cifra de plazas'}`:''}`;
 }
-/** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null}} [options] */
+/** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,inventoryTotal?:number,inventoryMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null}} [options] */
 export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radiusCount=null}={}) {
  if(!page)return {title:'Cargando oportunidades…',scope:''};
  const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
  const total=page.catalogTotal??page.total;
- const mapped=page.catalogMappedTotal??page.mapJobs?.length??0;
- const unmapped=Math.max(0,total-mapped);
+ const inventoryTotal=page.inventoryTotal??total;
+ const inventoryMapped=page.inventoryMappedTotal??page.catalogMappedTotal??page.mapJobs?.length??0;
+ const inventoryUnmapped=Math.max(0,inventoryTotal-inventoryMapped);
+ const totalLabel=`${format(inventoryTotal)} ${inventoryTotal===1?'oferta':'ofertas'} en total`;
  if(radiusKm!==null&&radiusCount!==null) {
   const title=`${format(radiusCount)} ${radiusCount===1?'oferta real':'ofertas reales'} a ${format(radiusKm)} km${hasBounds?' en la zona visible':''}`;
-  const parts=[`${format(total)} en el catálogo`,`${format(mapped)} con ubicación verificable`];
-  if(unmapped)parts.push(`${format(unmapped)} sin punto en el mapa`);
+  const parts=[totalLabel,`${format(inventoryMapped)} con ubicación verificable`];
+  if(inventoryUnmapped)parts.push(`${format(inventoryUnmapped)} sin punto en el mapa`);
   return {title,scope:parts.join(' · ')};
  }
  if(hasBounds){
-  const parts=[`${format(total)} ${total===1?'oferta coincide':'ofertas coinciden'} con tus filtros`,`${format(mapped)} con ubicación verificable`];
-  if(unmapped)parts.push(`${format(unmapped)} sin punto en el mapa`);
-  return {title:`${format(page.total)} ${page.total===1?'oferta':'ofertas'} en esta zona`,scope:total?parts.join(' · '):''};
+  const parts=[totalLabel,`${format(inventoryMapped)} con ubicación verificable`];
+  if(inventoryUnmapped)parts.push(`${format(inventoryUnmapped)} sin punto en el mapa`);
+  return {title:`${format(page.total)} ${page.total===1?'oferta visible':'ofertas visibles'}`,scope:inventoryTotal?parts.join(' · '):''};
  }
  const title=`${format(total)} ${total===1?'oferta real':'ofertas reales'}`;
- if(total===0)return {title,scope:''};
- const parts=[`${format(mapped)} con ubicación verificable`];
- if(unmapped)parts.push(`${format(unmapped)} sin punto en el mapa`);
- if(hasBounds)parts.push(`${format(page.total)} en la zona visible`);
+ if(inventoryTotal===0)return {title,scope:''};
+ const parts=[`${format(inventoryMapped)} con ubicación verificable`];
+ if(inventoryUnmapped)parts.push(`${format(inventoryUnmapped)} sin punto en el mapa`);
+ if(inventoryTotal!==total)parts.unshift(totalLabel);
  return {title,scope:parts.join(' · ')};
 }
 function salaryLabel(salary) {

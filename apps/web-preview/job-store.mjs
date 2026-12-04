@@ -48,7 +48,7 @@ export function createJobStore(path,publicJobs=()=>[]) {
       const todayMatches=filters.day?matches.filter(job=>isOfferOnDay(job,filters.day)):[];
       const selected=filters.onlyToday?todayMatches.sort(newestOfferFirst):matches;
       const selectedNational=filters.onlyToday?todayNational:nationalMatches;
-      return {checkedAt:catalog.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets,catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>300,jobs:selected.slice(0,300).map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)};
+      return {checkedAt:catalog.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets,inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>300,jobs:selected.slice(0,300).map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)};
     },
     async detail(id) {
       if(typeof id!=='string' || !id || id.length>120) throw new TypeError('Parámetros de detalle inválidos');

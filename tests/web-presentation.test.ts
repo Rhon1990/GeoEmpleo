@@ -23,6 +23,7 @@ test('presenta desconocidos y fuentes sin atribuir ofertas privadas al BOE',()=>
  assert.equal(jobPresentation(job).sourceLink,'Ver oferta original en SEF Murcia ↗');
  assert.ok(!jobPresentation(job).note.includes('bases del proceso'));
  assert.match(resultSummary([{places:null},{places:2}]),/2 plazas indicadas.*1 oferta/);
+ assert.equal(resultSummary([{places:12345},...Array.from({length:1234},()=>({places:null}))]),'12.345 plazas indicadas · 1.234 ofertas sin cifra de plazas');
  assert.equal(resultSummary([{places:null},{places:null}]),'Consulta condiciones y vigencia en cada anuncio');
 });
 test('identifica ECYL y Lanbide sin atribuir su procedencia a Murcia',()=>{
@@ -52,28 +53,32 @@ test('muestra la hora real de actualización del catálogo en Europe/Madrid',()=
  assert.equal(formatDateTime('2026-10-28T08:36:59.596Z'),'28 oct 2026 · 09:36 h');
  assert.equal(formatDateTime('2026-06-01T08:36:00Z'),'1 jun 2026 · 10:36 h');
 });
-test('el titular cuenta la zona y mantiene el total filtrado como contexto',()=>{
- const page={catalogTotal:20136,catalogMappedTotal:17972,total:17972};
+test('el titular muestra las ofertas visibles y se actualiza con el mapa y los filtros',()=>{
+ const page={inventoryTotal:30029,inventoryMappedTotal:25835,catalogTotal:20136,catalogMappedTotal:17972,total:875};
  const desktop=resultCountPresentation(page,{hasBounds:true});
  const mobile=resultCountPresentation({...page,total:20136},{hasBounds:false});
- assert.equal(desktop.title,'17.972 ofertas en esta zona');
+ assert.equal(desktop.title,'875 ofertas visibles');
  assert.equal(mobile.title,'20.136 ofertas reales');
- assert.match(desktop.scope,/17\.972 con ubicación verificable/);
- assert.match(desktop.scope,/2\.164 sin punto en el mapa/);
- assert.match(desktop.scope,/20\.136 ofertas coinciden con tus filtros/);
+ assert.match(mobile.scope,/30\.029 ofertas en total/);
+ assert.equal(desktop.scope,'30.029 ofertas en total · 25.835 con ubicación verificable · 4.194 sin punto en el mapa');
  assert.doesNotMatch(mobile.scope,/zona visible/);
+ assert.equal(resultCountPresentation({...page,total:300},{hasBounds:true}).title,'300 ofertas visibles');
+ assert.deepEqual(resultCountPresentation({inventoryTotal:30029,inventoryMappedTotal:25835,catalogTotal:60,catalogMappedTotal:40,total:8},{hasBounds:true}),{
+  title:'8 ofertas visibles',
+  scope:'30.029 ofertas en total · 25.835 con ubicación verificable · 4.194 sin punto en el mapa',
+ });
  assert.deepEqual(resultCountPresentation({catalogTotal:3,catalogMappedTotal:2,total:1},{hasBounds:true}),{
-  title:'1 oferta en esta zona',
-  scope:'3 ofertas coinciden con tus filtros · 2 con ubicación verificable · 1 sin punto en el mapa',
+  title:'1 oferta visible',
+  scope:'3 ofertas en total · 2 con ubicación verificable · 1 sin punto en el mapa',
  });
  assert.equal(resultCountPresentation({catalogTotal:0,catalogMappedTotal:0,total:0},{hasBounds:false}).scope,'');
  assert.deepEqual(resultCountPresentation(null),{title:'Cargando oportunidades…',scope:''});
 });
 test('el radio muestra el resultado cercano y conserva el total nacional como contexto',()=>{
- const page={catalogTotal:20136,catalogMappedTotal:17972,total:17972};
+ const page={inventoryTotal:30029,inventoryMappedTotal:25835,catalogTotal:20136,catalogMappedTotal:17972,total:17972};
  const result=resultCountPresentation(page,{hasBounds:true,radiusKm:5,radiusCount:0});
  assert.equal(result.title,'0 ofertas reales a 5 km en la zona visible');
- assert.match(result.scope,/20\.136 en el catálogo/);
+ assert.match(result.scope,/30\.029 ofertas en total/);
  assert.doesNotMatch(result.scope,/17\.972 en la zona visible/);
 });
 test('presenta ofertas directas sin inventar un enlace externo ni degradar salario y ubicación',()=>{
