@@ -5,6 +5,11 @@ import {resolve} from 'node:path';
 import {employerBrand,neutralBrand,setBrandImageFallback} from '../apps/web-preview/public/presentation.mjs';
 
 const publicBrands={
+  'crit-oficial':['/brands/crit.png','Grupo Crit'],
+  'ferrovial-oficial':['/brands/ferrovial.png','Ferrovial'],
+  'moeve-oficial':['/brands/moeve.png','Moeve'],
+  'bp-oficial':['/brands/bp.svg','BP'],
+  'galp-oficial':['/brands/galp.png','Galp'],
   'radancy-primark':['/brands/primark.svg','Primark'],
   'workday-santander':['/brands/santander.png','Banco Santander'],
   'workday-iberdrola':['/brands/iberdrola.jpg','Iberdrola'],
@@ -79,6 +84,16 @@ test('el logotipo blanco de KPMG conserva contraste en tarjetas y detalle',()=>{
   const css=readFileSync(resolve('apps/web-preview/public/styles.css'),'utf8');
   assert.match(css,/\.job-visual:has\(img\[src\$="kpmg\.png"\]\)\{background:#[0-9a-f]{6}\}/);
   assert.match(css,/\.detail-brand img\[src\$="kpmg\.png"\]\{background:#[0-9a-f]{6}/);
+});
+
+test('Ferrovial usa un logotipo horizontal y no un icono cuadrado genérico',()=>{
+ const image=readFileSync(resolve('apps/web-preview/public/brands/ferrovial.png'));
+ const width=image.readUInt32BE(16);
+ const height=image.readUInt32BE(20);
+ assert.ok(width>height*2,`Ferrovial debe tener una marca horizontal, imagen actual ${width}×${height}`);
+ const css=readFileSync(resolve('apps/web-preview/public/styles.css'),'utf8');
+ assert.match(css,/\.job-visual:has\(img\[src\$="ferrovial\.png"\]\)\{background:#fff\}/);
+ assert.match(css,/\.detail-brand img\[src\$="ferrovial\.png"\]\{width:112px\}/);
 });
 
 test('los logotipos claros de Adecco y Deloitte conservan contraste en tarjetas y detalle',()=>{

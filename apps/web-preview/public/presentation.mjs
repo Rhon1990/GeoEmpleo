@@ -15,6 +15,11 @@ export function offerAgeWarning(call,now=new Date()) {
  return `${call.dateKind==='observed'?'Detección':'Publicación'} antigua · comprueba la vigencia en el origen`;
 }
 const employerBrands={
+  'crit-oficial':{src:'/brands/crit.png',alt:'Grupo Crit'},
+  'ferrovial-oficial':{src:'/brands/ferrovial.png',alt:'Ferrovial'},
+  'moeve-oficial':{src:'/brands/moeve.png',alt:'Moeve'},
+  'bp-oficial':{src:'/brands/bp.svg',alt:'BP'},
+  'galp-oficial':{src:'/brands/galp.png',alt:'Galp'},
   'radancy-primark':{src:'/brands/primark.svg',alt:'Primark'},
   'workday-santander':{src:'/brands/santander.png',alt:'Banco Santander'},
   'workday-iberdrola':{src:'/brands/iberdrola.jpg',alt:'Iberdrola'},
@@ -135,10 +140,11 @@ export function jobPresentation(call) {
  const isPublic=call.kind==='public_call';
  const isDirect=call.sourceId==='direct-employer';
  const isFactualIntermediary=call.sourceId==='michael-page-oficial';
+ const isFactualSummary=isFactualIntermediary||['crit-oficial','ferrovial-oficial','moeve-oficial','bp-oficial','galp-oficial'].includes(call.sourceId);
  const source=call.source??'Fuente original';
  return {source,sourceLink:isDirect?null:`Ver ${isPublic?'anuncio':'oferta'} original en ${source} ↗`,
- paragraphHeading:isFactualIntermediary?'Datos básicos de la oferta':'Texto del anuncio publicado',
- note:isFactualIntermediary?'Este es un resumen elaborado por GeoEmpleo360 a partir de datos básicos del listado de Michael Page. Consulta en el origen los requisitos completos, la vigencia y la candidatura.':isDirect?'Usa el contacto publicado por el anunciante. GeoEmpleo360 revisa el contenido antes de mostrarlo, pero no verifica de forma independiente la identidad, la ubicación ni las condiciones.':isPublic?'El anuncio remite a las bases del proceso. Consulta allí requisitos, solicitud y posibles cambios. El plazo se reproduce sin calcular una fecha de cierre.':'Mostramos el texto facilitado por la fuente; algunas publicaciones solo incluyen un resumen. Consulta en el origen los requisitos completos y la vigencia. La solicitud se realiza fuera de GeoEmpleo360 y puede requerir identificación o registro.',
+ paragraphHeading:isFactualSummary?'Datos básicos de la oferta':'Texto del anuncio publicado',
+ note:isFactualIntermediary?'Este es un resumen elaborado por GeoEmpleo360 a partir de datos básicos del listado de Michael Page. Consulta en el origen los requisitos completos, la vigencia y la candidatura.':isFactualSummary?'Este es un resumen elaborado por GeoEmpleo360 a partir de datos básicos del portal oficial. Consulta en el origen los requisitos completos, la vigencia y la candidatura.':isDirect?'Usa el contacto publicado por el anunciante. GeoEmpleo360 revisa el contenido antes de mostrarlo, pero no verifica de forma independiente la identidad, la ubicación ni las condiciones.':isPublic?'El anuncio remite a las bases del proceso. Consulta allí requisitos, solicitud y posibles cambios. El plazo se reproduce sin calcular una fecha de cierre.':'Mostramos el texto facilitado por la fuente; algunas publicaciones solo incluyen un resumen. Consulta en el origen los requisitos completos y la vigencia. La solicitud se realiza fuera de GeoEmpleo360 y puede requerir identificación o registro.',
  salaryLabel:isDirect?salaryLabel(call.salary):isPublic?'Salario no publicado':'Retribución: consulta la descripción',
  locationLabel:isDirect?'Punto declarado por el anunciante; no verificado por GeoEmpleo360':call.location?'Municipio aproximado; no dirección exacta':'Sin coordenadas verificadas',
  provenance:isDirect?'Contenido y punto facilitados por el anunciante y revisados antes de publicarse.':isPublic?'El título corto y el área son adaptación editorial. Reproducción informativa sin carácter oficial.':`Origen de los datos: ${source}. La etiqueta de anunciante identifica al publicador; no identifica necesariamente a la empresa contratante. Consulta la descripción original. Clasificación de GeoEmpleo360; sin vínculo de patrocinio.`};

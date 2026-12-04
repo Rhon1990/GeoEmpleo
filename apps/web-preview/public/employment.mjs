@@ -8,7 +8,7 @@ const normalize=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').
 const cache=new WeakMap();
 const classificationVersion=4;
 const patterns={
- modality:{remote:/\b(?:teletrabajo|remoto|remota|remote|telecommute)\b/,hybrid:/\b(?:hibrid[oa]|hybrid)\b/,onsite:/\b(?:presencial|on site|onsite)\b/},
+ modality:{remote:/\b(?:teletrabajo|remoto|remota|remote|telecommute)\b/,hybrid:/\b(?:hibrid[oa]|hybrid|semipresencial)\b/,onsite:/\b(?:presencial|on site|onsite)\b/},
  schedule:{full_time:/\b(?:jornada completa|tiempo completo|full time)\b/,part_time:/\b(?:jornada parcial|media jornada|medio tiempo|tiempo parcial|part time)\b/},
  contract:{fixed_discontinuous:/\bfij[oa][\s-]+discontinu[oa]\b/,permanent:/\b(?:indefinid[oa]|permanent|open ended)\b/,temporary:/\b(?:temporal|temporary|fixed term|eventual|interinidad|sustitucion|duracion determinada)\b/,internship:/\b(?:practicas|internship)\b/,training:/\b(?:formacion en alternancia|contrato de formacion|apprenticeship)\b/,other:/\b(?:autonom[oa]|freelance|mercantil)\b/},
 };
@@ -23,7 +23,7 @@ function classifyModality(fragments,structured){
   const hasOnsite=patterns.modality.onsite.test(text);
   const hasHybrid=patterns.modality.hybrid.test(text);
   const context=/\b(?:modalidad|modelo|trabajo|trabajar|puesto|posicion)\s*(?::|de|en)?\s*(?:\d+\s*%\s*)?(?:teletrabajo|remot[oa]|hibrid[oa]|presencial)\b|\b100\s*%\s*(?:remot[oa]|teletrabajo)|\b(?:remot[oa]|teletrabajo)\s*(?:al\s*)?100\s*%|^[^|]*\|\s*(?:remot[oa]|hibrid[oa]|presencial)\b/;
-  const standalone=/^(?:remoto|remota|teletrabajo|hibrido|hibrida|presencial|remote|hybrid|onsite|on site)$/;
+  const standalone=/^(?:remoto|remota|teletrabajo|hibrido|hibrida|semipresencial|presencial|remote|hybrid|onsite|on site)$/;
   if(!structured&&!context.test(text)&&!standalone.test(text))continue;
   const fully=/100\s*%|fully remote|full remote|completamente remot|totalmente remot/.test(text)&&hasRemote;
   const partialPercent=[...text.matchAll(/(\d+)\s*%\s*(?:de\s*)?(?:teletrabajo|remot[oa])/g)].some(match=>Number(match[1])>0&&Number(match[1])<100);

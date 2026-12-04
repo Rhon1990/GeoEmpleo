@@ -27,6 +27,7 @@ dialog{border:1px solid #d5ddcd;padding:0;border-radius:18px;width:min(680px,cal
 .job-visual img{width:58px;height:58px;object-fit:contain}
 .job-visual.logo-generic img{width:44px;height:44px}
 .job-visual:has(img[src$="mcdonalds.svg"]){background:#bd0b2f}
+.job-visual:has(img[src$="ferrovial.png"]){background:#fff}
 .job-visual:has(img[src$="burger-king.svg"]){background:#fff4e8}
 .job-visual:has(img[src$="kfc.svg"]){background:#fff5f3}
 .job-visual:has(img[src$="telepizza.svg"]){background:#c8102e}
@@ -42,6 +43,7 @@ dialog{border:1px solid #d5ddcd;padding:0;border-radius:18px;width:min(680px,cal
 .job-card .job-meta .meta-tag:nth-child(n+3){display:none}
 .detail-brand{display:flex;align-items:center;gap:12px;margin:0 0 16px}
 .detail-brand img{width:56px;height:56px;flex:none;object-fit:contain;border:1px solid var(--line);border-radius:10px;padding:5px;background:#fff}
+.detail-brand img[src$="ferrovial.png"]{width:112px}
 .detail-brand img[src$="telepizza.svg"]{background:#c8102e;border-color:#c8102e}
 .detail-brand img[src$="accenture.svg"]{background:#22112f;border-color:#22112f}
 .detail-brand img[src$="kpmg.png"]{background:#00338d;border-color:#00338d}
@@ -122,10 +124,10 @@ dialog{max-width:calc(100vw - 32px)}
 .mobile-featured-offer{display:none}
 #today-offers[hidden]{display:none}
 #today-offers[aria-pressed="true"]{background:var(--saffron);border-color:var(--saffron);color:#392d0f}
-.job-card{display:flex;flex-direction:column;height:350px}
-.card-open{display:flex;flex:1;flex-direction:column;align-items:stretch;min-height:0;overflow:hidden}
+.job-card{display:flex;flex-direction:column;height:auto;min-height:350px}
+.card-open{display:flex;flex:1 0 auto;flex-direction:column;align-items:stretch;min-height:0;overflow:visible}
 .job-visual-frame{flex:none}
-.job-card h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.job-card h3{flex:none}
 .card-footer{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:68px;padding:8px 54px 8px 14px}
 .material-icon{display:inline-block;width:24px;height:24px;flex:none;background:currentColor;mask-repeat:no-repeat;mask-position:center;mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center;-webkit-mask-size:contain}
 .favorite-icon{mask-image:url('/icons/material-symbols/favorite-outline.svg');-webkit-mask-image:url('/icons/material-symbols/favorite-outline.svg')}

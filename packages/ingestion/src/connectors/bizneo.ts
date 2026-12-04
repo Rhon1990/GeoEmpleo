@@ -1,6 +1,7 @@
 import type { PublicJob } from '../model.ts';
 import { dateInSpain, htmlToParagraphs } from '../normalize.ts';
-import { fetchHtml } from '../http.ts';
+import { fetchHtml, retryTransient } from '../http.ts';
+import { canonicalSpanishProvince } from '../national-geography.ts';
 import { attribute, descendants, documentOf, hasClass, innerHtml, textOf } from './html-dom.ts';
 
 export interface BizneoBoard {
@@ -17,6 +18,9 @@ export interface BizneoBoard {
   readonly allowMissingCity?:boolean;
   readonly factualOnly?:boolean;
   readonly verifyPager?:boolean;
+  readonly listingOnly?:boolean;
+  readonly requireSpanishLocation?:boolean;
+  readonly requestDelayMs?:number;
   readonly status?:'active'|'paused';
 }
 
@@ -27,7 +31,7 @@ export interface ResolvedCity {
   readonly location:PublicJob['location'];
 }
 export type CityResolver = (city:string,provinceHint?:string)=>ResolvedCity|null;
-export interface BizneoListedOffer { readonly url:string; readonly title:string; readonly city:string; readonly remote:boolean }
+export interface BizneoListedOffer { readonly url:string; readonly title:string; readonly city:string; readonly remote:boolean; readonly modality?:string }
 
 export const bizneoBoards:readonly BizneoBoard[]=[
   {sourceId:'bizneo-burger-king',hostname:'empleo.bkspain.es',employer:'Burger King España',category:'hosteleria',categoryLabel:'Turismo y hostelería'},
@@ -38,6 +42,7 @@ export const bizneoBoards:readonly BizneoBoard[]=[
   {sourceId:'bizneo-iman',hostname:'empleo.imancorp.es',employer:'IMAN',category:'otros',categoryLabel:'Otros sectores',maxPages:300,maxJobs:5_000,verifyListedTotal:true,excludedTitlePattern:/^(?:no_postular|test push)\b/i},
   {sourceId:'bizneo-faster',hostname:'jobs.faster.es',employer:'Faster Empleo',category:'otros',categoryLabel:'Otros sectores',maxPages:50,maxJobs:500,verifyListedTotal:true},
   {sourceId:'bizneo-grupo-an',hostname:'empleo.grupoan.com',employer:'Grupo AN',category:'otros',categoryLabel:'Otros sectores',maxPages:20,maxJobs:300,allowMissingCity:true,factualOnly:true,verifyPager:true,status:'active'},
+  {sourceId:'crit-oficial',hostname:'jobs.grupo-crit.com',employer:'Grupo Crit',category:'otros',categoryLabel:'Otros sectores',maxPages:300,maxJobs:3_000,allowMissingCity:true,factualOnly:true,verifyPager:true,listingOnly:true,requireSpanishLocation:true,requestDelayMs:1500,status:'active'},
 ];
 
 function validatedJobUrl(raw:string,board:BizneoBoard):string {
@@ -47,7 +52,7 @@ function validatedJobUrl(raw:string,board:BizneoBoard):string {
   return url.href;
 }
 
-export function parseBizneoListing(html:string,board:BizneoBoard,currentPage=1):{offers:BizneoListedOffer[];nextPage:number|null;listedTotal:number|null;excludedCount:number} {
+export function parseBizneoListing(html:string,board:BizneoBoard,currentPage=1):{offers:BizneoListedOffer[];nextPage:number|null;lastPage:number|null;listedTotal:number|null;excludedCount:number} {
   const document=documentOf(html);
   const boardNode=descendants(document,element=>attribute(element,'id')==='job-board')[0];
   if(!boardNode) throw new TypeError('Tablón Bizneo no encontrado');
@@ -64,28 +69,31 @@ export function parseBizneoListing(html:string,board:BizneoBoard,currentPage=1):
     const city=citySpan?textOf(citySpan):'';
     if(!title||(!city&&!board.allowMissingCity)) throw new TypeError('Oferta Bizneo sin título o localidad');
     if(board.excludedTitlePattern?.test(title)) return null;
-    return {url:validatedJobUrl(raw,board),title,city,remote:spans.some(span=>/\bremot[oa]\b/i.test(textOf(span)))};
+    const modality=board.listingOnly?spans.map(textOf).find(value=>/^(?:presencial|semipresencial|remot[oa]|h[ií]brid[oa])$/i.test(value)):undefined;
+    return {url:validatedJobUrl(raw,board),title,city,remote:spans.some(span=>/\bremot[oa]\b/i.test(textOf(span))),...(modality?{modality}:{})};
   }).filter((offer):offer is BizneoListedOffer=>offer!==null);
   const next=descendants(document,element=>element.tagName==='a'&&hasClass(element,'next'))[0];
   const nextUrl=next?attribute(next,'href'):null;
   const page=nextUrl?new URL(nextUrl,`https://${board.hostname}`).searchParams.get('page'):null;
   const nextPage=page&&/^\d+$/.test(page)?Number(page):null;
   if(nextPage!==null&&(!Number.isSafeInteger(nextPage)||nextPage<2||nextPage>(board.maxPages??20))) throw new TypeError('Paginación Bizneo inválida');
+  let lastPage:number|null=null;
   if(board.verifyPager){
     const pager=descendants(document,element=>element.tagName==='ul'&&hasClass(element,'pagination'));
     const anchors=pager[0]?descendants(pager[0],element=>element.tagName==='a'):[];
     const active=anchors.filter(anchor=>hasClass(anchor,'active'));
     const numeric=anchors.map(anchor=>Number(textOf(anchor))).filter(Number.isSafeInteger);
+    lastPage=numeric.length?Math.max(...numeric):null;
     if(pager.length!==1||active.length!==1||!numeric.length||Number(textOf(active[0]))!==currentPage||
       numeric.some(value=>value<1||value>(board.maxPages??20))||
       (nextPage===null&&numeric.some(value=>value>Number(textOf(active[0])))))
-      throw new TypeError('Paginación Grupo AN incompleta');
+      throw new TypeError(`Paginación ${board.employer} incompleta`);
   }
   const header=descendants(document,element=>attribute(element,'id')==='jobs-header')[0];
   const listedTotal=header?Number(/\b([\d.]+) ofertas?\b/i.exec(textOf(header))?.[1]?.replace(/\./g,'')):null;
   if(board.verifyListedTotal&&(!Number.isSafeInteger(listedTotal)||!listedTotal||listedTotal>(board.maxJobs??300)))
     throw new TypeError('Total Bizneo ausente o inesperado');
-  return {offers,nextPage,listedTotal:listedTotal&&Number.isSafeInteger(listedTotal)?listedTotal:null,excludedCount:cards.length-offers.length};
+  return {offers,nextPage,lastPage,listedTotal:listedTotal&&Number.isSafeInteger(listedTotal)?listedTotal:null,excludedCount:cards.length-offers.length};
 }
 
 export function adaptBizneoDetail(offer:BizneoListedOffer,html:string,checkedAt:string,resolveCity:CityResolver,board:BizneoBoard):PublicJob {
@@ -117,16 +125,31 @@ export async function fetchBizneoOffers(board:BizneoBoard,checkedAt:string,resol
   const found=new Map<string,BizneoListedOffer>();
   let page=1;
   let listedTotal:number|null=null;
+  let firstAnnouncedLastPage:number|null=null;
   let excludedCount=0;
+  let alreadyRequested=false;
   while(true){
     if(board.sourceId==='bizneo-iman'&&page>1&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1500));
     const url=new URL(`https://${board.hostname}/jobs`);
     if(page>1) url.searchParams.set('page',String(page));
-    const parsed=parseBizneoListing(await fetchHtml(url.href,{fetchImpl}),board,page);
-    if(page===1) listedTotal=parsed.listedTotal;
+    const fetchPage=async()=>{
+      if(board.requestDelayMs&&alreadyRequested&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,board.requestDelayMs));
+      alreadyRequested=true;
+      return fetchHtml(url.href,{fetchImpl});
+    };
+    const parsed=parseBizneoListing(await (board.listingOnly?retryTransient(fetchPage):fetchPage()),board,page);
+    if(page===1){listedTotal=parsed.listedTotal;firstAnnouncedLastPage=parsed.lastPage;}
+    if(board.verifyPager&&!parsed.nextPage&&firstAnnouncedLastPage!==null&&page<firstAnnouncedLastPage)
+      throw new TypeError('Paginación Bizneo truncada frente a la primera página');
     excludedCount+=parsed.excludedCount;
     let added=0;
-    for(const offer of parsed.offers){if(found.has(offer.url))continue;found.set(offer.url,offer);added++;}
+    for(const offer of parsed.offers){
+      if(found.has(offer.url)){
+        if(board.listingOnly) throw new TypeError('Oferta Bizneo duplicada entre páginas');
+        continue;
+      }
+      found.set(offer.url,offer);added++;
+    }
     if(!added) throw new TypeError('Paginación Bizneo repetida');
     if(!parsed.nextPage) break;
     if(parsed.nextPage!==page+1) throw new TypeError('Salto de página Bizneo inválido');
@@ -135,14 +158,19 @@ export async function fetchBizneoOffers(board:BizneoBoard,checkedAt:string,resol
   if(found.size===0||found.size>(board.maxJobs??300)||
     (board.verifyListedTotal&&found.size+excludedCount!==listedTotal)) throw new TypeError('Volumen Bizneo inesperado');
   const offers=[...found.values()];
-  if(board.sourceId==='bizneo-iman') return offers.map(offer=>{
-    const place=resolveCity(offer.city);
+  if(board.sourceId==='bizneo-iman'||board.listingOnly) return offers.flatMap(offer=>{
+    const provinces=board.requireSpanishLocation?offer.city.split(/[\/;|]/).map(canonicalSpanishProvince):[];
+    const province=provinces[0]&&provinces.every(value=>value?.name===provinces[0]?.name)?provinces[0]:null;
+    const resolved=resolveCity(offer.city);
+    const place=province&&resolved?.province!==province.name?null:resolved;
+    if(board.requireSpanishLocation&&!place&&!province) return [];
     const slug=new URL(offer.url).pathname.slice('/jobs/'.length);
     return {kind:'job',sourceId:board.sourceId,source:`${board.employer} · portal de empleo`,
       id:`BIZNEO-${board.sourceId.toUpperCase()}-${slug}`,title:offer.title,employer:board.employer,
-      city:offer.city,province:place?.province??'Sin verificar',region:place?.region??'España',
+      city:offer.city||'Ubicación no indicada',province:place?.province??province?.name??'Sin verificar',region:place?.region??province?.region??'España',
       category:board.category,categoryLabel:board.categoryLabel,regime:offer.remote?'Remoto':'Oferta de empleo',
-      places:null,paragraphs:['Consulta la descripción y las condiciones en la oferta original de IMAN.'],
+      ...(board.listingOnly&&offer.modality?{employmentHints:{modality:offer.modality}}:{}),
+      places:null,paragraphs:[board.factualOnly?`Consulta los detalles y las condiciones en la oferta original de ${board.employer}.`:'Consulta la descripción y las condiciones en la oferta original de IMAN.'],
       sourceUrl:offer.url,publishedAt:dateInSpain(checkedAt),dateKind:'observed',checkedAt,
       closingDate:null,salary:null,applicationRegistration:'external_required',selection:null,
       location:offer.remote?null:place?.location??null};

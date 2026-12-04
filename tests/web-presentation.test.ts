@@ -9,6 +9,15 @@ test('Michael Page identifica sus datos como resumen factual propio',()=>{
  assert.doesNotMatch(view.note,/texto facilitado por la fuente/);
 });
 
+test('las cinco fuentes autorizadas distinguen datos factuales de una descripción copiada',()=>{
+ for(const sourceId of ['crit-oficial','ferrovial-oficial','moeve-oficial','bp-oficial','galp-oficial']) {
+  const view=jobPresentation({kind:'job',sourceId,source:'Portal oficial'});
+  assert.equal(view.paragraphHeading,'Datos básicos de la oferta',sourceId);
+  assert.match(view.note,/resumen elaborado por GeoEmpleo360/);
+  assert.doesNotMatch(view.note,/Michael Page|texto facilitado por la fuente/);
+ }
+});
+
 test('una fecha de publicación antigua avisa aunque la fuente se comprobara ayer',()=>{
  const now=new Date('2026-11-08T10:00:00Z');
  assert.match(offerAgeWarning({publishedAt:'2023-09-12',checkedAt:'2026-11-07T08:00:00Z'},now)??'',/Publicación antigua/);

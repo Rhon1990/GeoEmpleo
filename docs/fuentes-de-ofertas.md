@@ -1,3 +1,5 @@
+> Actualización 04/12/2026: el usuario confirmó autorización para Grupo Crit, Ferrovial, Moeve, BP y Galp, incluidos los logotipos. En la vista previa local hay capturas completas de Grupo Crit (980), Ferrovial (124), Moeve (55) y Galp (13); BP verificó cero ofertas españolas. Ferrovial respondió HTTP 429 temporal al offset 40; la captura se reanudó y completó tras enfriamiento, con peticiones espaciadas y respeto de `Retry-After`. Nada de esta integración se ha publicado en producción. Véase `docs/project-context.md` y la especificación de las cinco empresas.
+
 # Fuentes de ofertas de GeoEmpleo
 
 Inventario operativo revisado el **24/11/2026**. El registro ejecutable es
@@ -102,9 +104,9 @@ fichas de Grupo DISA pueden corresponder a estaciones de esa marca.
 | Unide | Los enlaces aportados son búsquedas por palabra clave en InfoJobs | Encontrar catálogo oficial público con ID, vigencia y localidad |
 | Farmacia | Es un sector, no una empresa canónica | Integrar fuentes verificables del sector sin atribuir una marca ficticia |
 | Lupa Supermercados | [Portal oficial](https://lupa.epreselec.com/Ofertas/Ofertas.aspx) devuelve HTTP 405 y una verificación interactiva a la captura programada | Obtener un canal permitido y estable, sin eludir la verificación |
-| Grupo Crit | El portal Bizneo enumera 101 páginas y respondió HTTP 200 al consultarlo despacio el 12/11/2026; una captura anterior recibió HTTP 429. Su [aviso legal](https://www.grupo-crit.com/aviso-legal/) prohíbe extraer o reutilizar una parte sustancial del contenido y usar la marca sin permiso | Obtener autorización o feed oficial antes de capturar el catálogo completo, reutilizar textos o mostrar el logotipo; validar después las ubicaciones españolas |
+| Grupo Crit | Autorización confirmada por el usuario el 04/12/2026; captura local completa del [portal oficial](https://jobs.grupo-crit.com/jobs): 980 ofertas españolas de 104 páginas, 968 con punto | Conector `crit-oficial` activo en la rama de pruebas; pendiente de revisión del usuario antes de producción |
 | Nortempo | El [buscador oficial](https://empleo.nortempo.com/search_offers/0/) es una aplicación sin listado HTML; las fichas individuales son públicas, pero el listado usa una API con clave del proveedor incorporada al cliente web | Obtener un canal de listado estable y autorizado para automatizar la actualización sin distribuir ni depender de esa clave |
-| Ferrovial | El Workday oficial enlazado por su web devolvió 127 vacantes filtradas por España y un detalle válido el 12/11/2026 | Obtener permiso escrito para reutilizar logotipo y contenido, exigido por su [aviso legal](https://www.ferrovial.com/es/aviso-legal/); no activar la republicación hasta aclararlo |
+| Ferrovial | Autorización confirmada; el [portal oficial](https://www.ferrovial.com/es-es/empleo/ofertas/) anunció 124 vacantes españolas. Captura completa: 124 IDs únicos, 99 con punto municipal; Workday respondió 429 en una petición y permitió reanudarla tras enfriamiento | Conector activo en la rama de prueba; las páginas se espacian y se respeta `Retry-After` |
 | Inditex | El [portal oficial](https://www.inditexpeople.com/es/es/joinus/offers) bloquea la captura automatizada con HTTP 403 | Conseguir un canal público autorizado y estable |
 | SEUR | Sin conector oficial verificable | Conseguir un canal público autorizado y estable |
 | NTT DATA | El [portal oficial](https://careers.emeal.nttdata.com/s/?language=es) muestra 32 resultados al filtrar España en navegador; su página es dinámica y aún no hay un canal de captura diario verificado | Validar un endpoint público estable y fichas con localidad española |
@@ -122,8 +124,9 @@ Otros portales y empresas solicitados se documentan en la
 [auditoría nacional](planning/2026-10-19-ampliacion-nacional-fuentes.md) y el
 [diseño de portales empresariales](superpowers/specs/2026-10-26-portales-empresariales-oficiales-design.md).
 Que una empresa tenga sedes o un portal público no crea una oferta en GeoEmpleo.
-Moeve, BP, Galp, InfoJobs y LinkedIn siguen sin conector
-activo verificado.
+InfoJobs y LinkedIn siguen sin conector activo verificado. Moeve, BP y Galp
+tienen conectores activos en la rama de pruebas; los resultados de esta preparación
+se describen arriba y aún no están en producción.
 
 ### Repsol, EY y PwC (18/11/2026)
 

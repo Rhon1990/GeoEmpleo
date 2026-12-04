@@ -318,6 +318,14 @@ test('la oferta activa cambia a coral sin dibujar texto sobre el mapa', () => {
   assert.doesNotMatch(googleMap, /data-active-offer|dataset\.activeOffer/);
 });
 
+test('las tarjetas dejan crecer títulos y datos largos sin recortarlos', () => {
+  assert.match(lastRuleForSelector(css, '.job-card'), /min-height:350px/);
+  assert.doesNotMatch(lastRuleForSelector(css, '.job-card'), /(?:^|;)height:350px(?:;|$)/);
+  assert.match(lastRuleForSelector(css, '.card-open'), /flex:1 0 auto/);
+  assert.match(lastRuleForSelector(css, '.card-open'), /overflow:visible/);
+  assert.doesNotMatch(lastRuleForSelector(css, '.job-card h3'), /-webkit-line-clamp/);
+});
+
 test('tablet header wraps its search without hiding controls at 800px', () => {
   const tabletRules = mediaBlockForViewport(css, 800);
   assert.ok(tabletRules, 'Expected a responsive header rule that applies at 800px');

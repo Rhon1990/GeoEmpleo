@@ -28,7 +28,7 @@ function validDate(value:unknown):value is string {
 function listedOffer(value:unknown):ListedOffer {
  const row=record(value),path=row.externalPath;
  const id=Array.isArray(row.bulletFields)?row.bulletFields[0]:row.bulletFields===undefined&&typeof path==='string'?/_((?:JR\d{3,}))(?:-\d+)?$/.exec(path)?.[1]:null;
- if(typeof id!=='string'||!/^(?:\d{4,}(?:WD)?|Req\d{4,}|R-\d{4,}|JR\d{3,})$/.test(id)||typeof row.title!=='string'||!row.title.trim()) throw new TypeError('Oferta Workday inválida');
+ if(typeof id!=='string'||!/^(?:\d{4,}(?:WD)?|Req\d{4,}|R-\d{4,}|JR\d{3,}|RQ\d{4,})$/.test(id)||typeof row.title!=='string'||!row.title.trim()) throw new TypeError('Oferta Workday inválida');
  const escapedId=id.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  if(typeof path!=='string'||!/^\/job\/(?:[^/?#\\]+\/)?[^/?#\\]+$/.test(path)||/(?:^|\/)\.{1,2}(?:\/|$)|%(?:2f|5c|2e)/i.test(path)||!new RegExp('_'+escapedId+'(?:-\\d+)?$').test(path)) throw new TypeError('Ruta Workday inválida');
  if(typeof row.locationsText!=='string'||!row.locationsText.trim()) throw new TypeError('Ubicación de listado ausente');
