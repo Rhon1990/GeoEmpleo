@@ -181,7 +181,7 @@ test('brands all entry points as GeoEmpleo360 with petrol, saffron, petrol wordm
   assert.match(submissionCss, /\.brand \.brand-360[^}]*var\(--petroleum\)/);
 });
 
-test('stylesheet and application cache keys identify the viewport and category fixes', () => {
+test('stylesheet and application cache keys identify the current releases', () => {
   const stylesheet = allElements.find(element =>
     element.tagName === 'link'
     && attribute(element, 'rel') === 'stylesheet'
@@ -193,7 +193,7 @@ test('stylesheet and application cache keys identify the viewport and category f
     attribute(stylesheet, 'href')!,
     /(?:[?&]v=)20261202-category-rail-width(?:&|$)/,
   );
-  assert.match(html, /app\.mjs\?v=20261204-visible-count/);
+  assert.match(html, /app\.mjs\?v=20261206-map-loader-retry/);
   assert.match(app, /presentation\.mjs\?v=20261204-visible-count/);
 });
 
@@ -201,10 +201,10 @@ test('about dialog identifies the released web interface version', () => {
   assert.match(html, /Versión web 1\.0\.10/);
 });
 
-test('map module cache key identifies the territory views release', () => {
+test('map module cache key identifies the loader recovery release', () => {
   assert.match(
     app,
-    /from '\.\/google-map\.mjs\?v=20261201-recovery-ux'/,
+    /from '\.\/google-map\.mjs\?v=20261206-map-loader-retry'/,
   );
 });
 

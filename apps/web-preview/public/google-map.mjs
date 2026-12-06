@@ -88,10 +88,24 @@ export function loadSdk(key) {
   return sdkPromise;
 }
 
+export class MapLibraryLoadError extends Error {
+  constructor(cause) {
+    super('No se pudo completar la carga del mapa. Revisa la conexión y vuelve a intentarlo.',{cause});
+    this.name='MapLibraryLoadError';
+  }
+}
+
 /** Un mapa por página; actualizar markers no genera una nueva instancia Map. */
 export async function createGoogleMap(host,config,events,initial={}) {
   const google = await loadSdk(config.googleMapsApiKey);
-  const [{Map:GoogleMap},{AdvancedMarkerElement}] = await Promise.all([google.maps.importLibrary('maps'),google.maps.importLibrary('marker')]);
+  let mapLibrary,markerLibrary;
+  try {
+    [mapLibrary,markerLibrary] = await Promise.all([google.maps.importLibrary('maps'),google.maps.importLibrary('marker')]);
+  } catch(error) {
+    throw new MapLibraryLoadError(error);
+  }
+  const {Map:GoogleMap}=mapLibrary;
+  const {AdvancedMarkerElement}=markerLibrary;
   const map = new GoogleMap(host,{center:isPoint(initial.point)?{lat:initial.point[1],lng:initial.point[0]}:{lat:39.7,lng:-3.5},zoom:initial.zoom??6,mapId:config.googleMapsMapId || 'DEMO_MAP_ID',streetViewControl:false,mapTypeControl:false,fullscreenControl:true,gestureHandling:'greedy'});
   const currentCamera=()=>{
     const center=map.getCenter();

@@ -2,8 +2,8 @@ import {createEmptyMapRecovery,frameRecoveryResults} from './map-empty-results.m
 import {employmentLabels,readEmploymentFilters} from './employment.mjs?v=20261201-modality-2';
 import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261202-category-alias';
 import {distanceKm} from './geography.mjs';
-import {createGoogleMap,markerGroups} from './google-map.mjs?v=20261201-recovery-ux';
-import {createMapLoadingState} from './map-loading.mjs';
+import {createGoogleMap,MapLibraryLoadError,markerGroups} from './google-map.mjs?v=20261206-map-loader-retry';
+import {createMapLoadingState} from './map-loading.mjs?v=20261206-map-loader-retry';
 import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261204-visible-count';
 import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261201-map-list-sync';
 import {requestPassiveLocation,requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261201-recovery-ux';
@@ -1020,7 +1020,10 @@ document.querySelector('#use-location').addEventListener('click',()=>{void analy
 async function startMap({interactive=false}={}) {
   if(mapStarting||mapController)return;
   const revision=originRevision;
-  mapLoadingState.retry();
+  if(mapLoadingState.retry()==='reload'){
+    if(navigator.onLine===false){mapMessage.textContent='Sin conexión. Recupera la señal y vuelve a intentar cargar el mapa.';return;}
+    window.location.reload();return;
+  }
   mapStarting=true;loadMapButton.disabled=true;
   try {
     const response=await fetch('/config.json');
@@ -1044,8 +1047,8 @@ async function startMap({interactive=false}={}) {
     if(cameraPreview&&origin)mapController.fitRadius(origin,Number(radiusInput.value));
     requestSearch();
   }catch(error){
-    mapMessage.textContent=`${error.message} La búsqueda en lista sigue disponible.`;
-    mapHost.replaceChildren(mapState);mapLoadingState.fail();requestSearch({immediate:true,allowList:true});
+    mapMessage.textContent=`${error instanceof Error?error.message:'No se pudo cargar el mapa.'} La búsqueda en lista sigue disponible.`;
+    mapHost.replaceChildren(mapState);mapLoadingState.fail({reloadRequired:error instanceof MapLibraryLoadError});requestSearch({immediate:true,allowList:true});
   }finally{mapStarting=false;loadMapButton.disabled=false;}
 }
 loadMapButton.addEventListener('click',()=>{void analyticsController.track('map_action',{action:'show_map'});void startMap();});

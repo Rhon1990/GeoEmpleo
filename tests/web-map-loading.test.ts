@@ -30,3 +30,11 @@ test('el fallo retira el indicador y el reintento reinicia la carga',() => {
   loading.retry();
   assert.equal(states.at(-1),'initial');
 });
+
+test('un módulo de Google Maps fallido exige reiniciar el SDK al reintentar',() => {
+  const states:string[]=[];
+  const loading=createMapLoadingState((state:string)=>states.push(state));
+  loading.fail({reloadRequired:true});
+  assert.equal(loading.retry(),'reload');
+  assert.equal(states.at(-1),'hidden');
+});

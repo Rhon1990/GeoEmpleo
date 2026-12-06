@@ -1,5 +1,11 @@
 # GeoEmpleo360 — Contexto del proyecto
 
+## Recuperación de Google Maps con conexión intermitente — 06/12/2026
+
+La web pública carga el SDK y después los módulos `maps` y `marker` antes de crear el mapa. Solo entonces consulta y dibuja las ofertas; el tamaño del catálogo puede retrasar los resultados, pero no causa directamente el error `Loader.provide not called by module 'marker'` mostrado en Android. Si falla la importación de un módulo, `google-map.mjs` entrega un mensaje comprensible y conserva la causa técnica para diagnóstico. El estado de carga distingue ese fallo del error inicial del script: «Reintentar mapa» recarga la página para reiniciar el SDK, mientras los fallos iniciales del script conservan el reintento existente. Sin conexión detectada, no recarga y conserva la vista de lista.
+
+El cambio está en el checkout aislado `codex/fix-map-loader-retry`; aún no está integrado ni publicado. En un emulador Redmi Note 5 API 36 se comprobó la carga normal y se alternaron Wi-Fi y datos móviles hasta perder la conexión, después se restauraron ambos. La recarga con la red cortada fue bloqueada por un fallo HTTP 403 del revisor automático de permisos, por lo que la reproducción visual exacta y la verificación móvil de la corrección siguen pendientes. Las pruebas automatizadas simulan el rechazo observado de `importLibrary('marker')` y el comportamiento del reintento. Validación local: 51 pruebas focalizadas y 778 pruebas Node excluyendo la única prueba que abre un servidor (bloqueada por `listen EPERM` en el sandbox), tipos, OpenAPI, 76 fixtures Python y build estático con 2.806 ofertas. No se ha probado aún el nuevo flujo con Google Maps real tras la publicación.
+
 ## Cinco empresas autorizadas — integración de producción 04/12/2026
 
 El usuario confirma autorización de Grupo Crit, Ferrovial, Moeve, BP y Galp, incluidos los logotipos. Quedan sustituidas las notas históricas que señalaban falta de permiso para esas cinco empresas. La rama `codex/five-authorized-employers` implementa fuentes oficiales de España con datos factuales y enlaces. El usuario autorizó su integración y publicación el 04/12/2026 tras la revisión QA.
