@@ -1,3 +1,18 @@
+const moduleReloadKey='geoempleo:map-module-reload-attempted';
+
+export function tryMapModuleReload(storage) {
+  try {
+    const attempts=Number(storage.getItem(moduleReloadKey)??0);
+    if(!Number.isInteger(attempts)||attempts<0||attempts>=2)return false;
+    storage.setItem(moduleReloadKey,String(attempts+1));
+    return true;
+  } catch {return false;}
+}
+
+export function resetMapModuleReload(storage) {
+  try {storage.removeItem(moduleReloadKey);} catch {}
+}
+
 export function createMapLoadingState(onChange) {
   let mapReady=false;
   let firstSearchSettled=false;

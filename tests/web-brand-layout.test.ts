@@ -193,8 +193,9 @@ test('stylesheet and application cache keys identify the current releases', () =
     attribute(stylesheet, 'href')!,
     /(?:[?&]v=)20261202-category-rail-width(?:&|$)/,
   );
-  assert.match(html, /app\.mjs\?v=20261206-map-loader-retry/);
+  assert.match(html, /app\.mjs\?v=20261206-map-module-recovery-2/);
   assert.match(app, /presentation\.mjs\?v=20261204-visible-count/);
+  assert.match(app, /map-loading\.mjs\?v=20261206-map-module-recovery-2/);
 });
 
 test('about dialog identifies the released web interface version', () => {

@@ -3,7 +3,7 @@ import {employmentLabels,readEmploymentFilters} from './employment.mjs?v=2026120
 import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261202-category-alias';
 import {distanceKm} from './geography.mjs';
 import {createGoogleMap,MapLibraryLoadError,markerGroups} from './google-map.mjs?v=20261206-map-loader-retry';
-import {createMapLoadingState} from './map-loading.mjs?v=20261206-map-loader-retry';
+import {createMapLoadingState,tryMapModuleReload,resetMapModuleReload} from './map-loading.mjs?v=20261206-map-module-recovery-2';
 import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261204-visible-count';
 import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261201-map-list-sync';
 import {requestPassiveLocation,requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261201-recovery-ux';
@@ -1040,6 +1040,7 @@ async function startMap({interactive=false}={}) {
       onViewport(){if(mapController&&mapIsVisible())requestSearch();},
       onReady(){mapLoadingState.mapReady();},
     },{point:origin,zoom:cameraPreview?6:origin?(position?.zoom??originZoom):6});
+    try {resetMapModuleReload(window.sessionStorage);} catch {}
     if(selectedTerritoryBounds)mapController.fitArea(selectedTerritoryBounds);
     else if(originRevision!==mapRevision){if(origin)mapController.focus(origin,originZoom);else mapController.overview();}
     for(const id of ['choose-origin','search-area','show-all-map'])document.getElementById(id).disabled=false;
@@ -1047,6 +1048,11 @@ async function startMap({interactive=false}={}) {
     if(cameraPreview&&origin)mapController.fitRadius(origin,Number(radiusInput.value));
     requestSearch();
   }catch(error){
+    if(error instanceof MapLibraryLoadError&&navigator.onLine!==false){
+      let reload=false;
+      try {reload=tryMapModuleReload(window.sessionStorage);} catch {}
+      if(reload){window.location.reload();return;}
+    }
     mapMessage.textContent=`${error instanceof Error?error.message:'No se pudo cargar el mapa.'} La búsqueda en lista sigue disponible.`;
     mapHost.replaceChildren(mapState);mapLoadingState.fail({reloadRequired:error instanceof MapLibraryLoadError});requestSearch({immediate:true,allowList:true});
   }finally{mapStarting=false;loadMapButton.disabled=false;}
