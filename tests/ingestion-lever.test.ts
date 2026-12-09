@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { adaptLeverOffers } from '../packages/ingestion/src/connectors/lever.ts';
+import { adaptLeverOffers, leverBoards } from '../packages/ingestion/src/connectors/lever.ts';
 import { runDaily } from '../packages/ingestion/src/runner.ts';
 
 const checkedAt = '2026-10-24T12:00:00.000Z';
@@ -33,6 +33,28 @@ test('Lever publica una oferta empresarial y marca solo una localidad española 
   assert.equal(jobs[0]?.location?.point[0], -3.7);
   assert.match(jobs[0]?.paragraphs.join(' ') ?? '', /Experiencia en operaciones/);
   assert.equal(jobs[0]?.salary, null);
+});
+
+test('Lever admite Madrid, Spain en los nuevos tablones oficiales', () => {
+  for (const [sourceId, boardToken, employer] of [
+    ['lever-watchguard', 'watchguard', 'WatchGuard'],
+    ['lever-adlook', 'adlook', 'Adlook'],
+    ['lever-aleph', 'aleph', 'Aleph'],
+  ]) {
+    const newBoard = leverBoards.find(item => item.sourceId === sourceId);
+    assert.ok(newBoard);
+    assert.equal(newBoard.boardToken, boardToken);
+    assert.equal(newBoard.employer, employer);
+    const posting = {
+      ...offer,
+      hostedUrl: `https://jobs.lever.co/${boardToken}/${id}`,
+      categories: { ...offer.categories, location: 'Madrid, Spain', allLocations: ['Madrid, Spain'] },
+    };
+    const jobs = adaptLeverOffers([posting], checkedAt, () => ({ point: [-3.7, 40.4], precision: 'municipality', sourceUrl: 'https://example.org/place', sourceUpdatedAt: null, note: 'municipal' }), newBoard);
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0]?.employer, employer);
+    assert.deepEqual(jobs[0]?.location?.point, [-3.7, 40.4]);
+  }
 });
 
 test('Lever no coloca puntos en puestos remotos o de varias localidades', () => {

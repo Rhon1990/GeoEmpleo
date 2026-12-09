@@ -1,5 +1,17 @@
 # GeoEmpleo360 — Contexto del proyecto
 
+## Alineación del detalle de oferta — vista de prueba 09/12/2026
+
+El diálogo de una oferta reutiliza `.detail-body` para dar margen interior al contenido. Los estados de carga y error no usaban ese contenedor y mostraban el título, el mensaje y el enlace pegados al borde, aunque la cabecera y el detalle normal estaban alineados. `showDetail` ahora usa el mismo contenedor en los tres estados. Se comprobó visualmente el error simulado en escritorio y a 390 px de ancho, sin desbordamiento horizontal, y se abrió una ficha normal en la página local. La corrección aún no se ha publicado.
+
+## Ofertas de acceso básico y variedad — vista de prueba 09/12/2026
+
+Para ampliar ocupaciones de comercio, restauración y estaciones de servicio en la página de prueba local, se actualizaron cuatro fuentes ya activas mediante el runner existente y su reconciliación por ID: Mercadona (258 ofertas, 172 con punto), DIA (95, 77), McDonald's (817, 805) y Grupo DISA (75, 65). El catálogo local `var/preview-telefonica/calls.json` pasó de 3.409 a 4.251 ofertas; los informes aislados están en `var/preview-telefonica/basic-*-report.json`. Mercadona no estaba en la instantánea anterior; DIA, McDonald's y DISA sustituyeron sus fichas anteriores conforme al contrato de cada fuente. No se modificó el catálogo público.
+
+Las demás fuentes de la instantánea local no se actualizaron en esta ejecución y pueden tener anuncios antiguos; la página muestra su fecha de comprobación y remite al origen para verificar vigencia.
+
+Las ofertas muestran los títulos y requisitos facilitados por cada origen. En la captura actual, 39 fichas de DIA indican expresamente que la experiencia previa no es imprescindible y seis de DISA aceptan estudios primarios entre las titulaciones indicadas. Mercadona y McDonald's aportan puestos de tienda y restaurante, pero sus extractos no acreditan un nivel de estudios; no deben etiquetarse como «sin estudios» sin comprobar la ficha original.
+
 ## Recuperación de Google Maps con conexión intermitente — 06/12/2026
 
 La web pública carga el SDK y después los módulos `maps` y `marker` antes de crear el mapa. Solo entonces consulta y dibuja las ofertas; el tamaño del catálogo puede retrasar los resultados, pero no causa directamente el error `Loader.provide not called by module 'marker'` mostrado en Android. Si falla la importación de un módulo, `google-map.mjs` conserva la causa técnica sin mostrarla al usuario. Con conexión aparente, la página se recarga automáticamente como máximo dos veces por pestaña para reiniciar el SDK; si vuelve a fallar, muestra un mensaje comprensible y «Reintentar mapa» permite otra recarga manual. Un mapa que carga correctamente limpia ese contador de recuperación. Sin conexión detectada, conserva la búsqueda en lista y espera un reintento del usuario.
@@ -111,6 +123,16 @@ Pruebas recientes: 711 casos automáticos permitidos por el sandbox y tipos corr
 ## Michael Page, datos factuales — 30/11/2026
 
 La fuente `michael-page-oficial` usa el listado oficial filtrado por España y recorre cada página mediante `rel=next`. Publica solo datos básicos de la vacante y el enlace a la ficha original; identifica a Michael Page como intermediaria y no copia descripciones. El 30/11/2026 el usuario confirmó que cuenta con autorización para usar su logotipo: el SVG de cabecera oficial se sirve localmente en tarjetas y detalle, con alternativa neutra si falla. La ubicación municipal se asigna solo cuando el resolvedor nacional la confirma; los lugares amplios o múltiples no reciben punto. Como el portal cambia el total durante el recorrido, se admite una variación máxima de 0,5 % (mínimo 10 ofertas), con validación de enlaces, tamaño de páginas y recuento final. El ejecutor diario conserva siete días las fichas ausentes temporalmente y no sustituye las anteriores si falla una página. Véanse `connectors/michael-page.ts`, `registry.ts`, `runner.ts` y las pruebas de ingesta. La cifra de ofertas varía con cada consulta y debe verificarse en el reporte diario; esta nota no acredita por sí misma una publicación en producción.
+
+## Telefónica y empresas candidatas — 09/12/2026
+
+Telefónica España se incorpora al runner diario mediante el adaptador SuccessFactors existente (`successfactors-telefonica`). El conector lee el listado oficial y verifica cada ficha; solo asigna punto cuando el municipio se resuelve en el nomenclátor nacional. La captura directa del 09/12/2026 obtuvo 36 ofertas y 25 puntos municipales verificados. Las demás empresas de la lista solicitada (Amazon, IKEA, DHL, Mango, Renfe, Aena y Correos) constan en el registro como candidatas o con autorización requerida y no se publican como ofertas hasta verificar su canal completo y los requisitos de reutilización. La captura de Telefónica no se ha integrado en el catálogo público. Véase `docs/fuentes-de-ofertas.md`.
+
+## WatchGuard, Adlook y Aleph — 09/12/2026
+
+Los tres tablones oficiales de Lever se incorporan al registro y al runner diario mediante el adaptador compartido. Este acepta la ubicación explícita `Madrid, Spain` además de `Madrid, ES`; conserva la exclusión de destinos sin país español y evita asignar un punto a ofertas remotas o de varias localidades. La captura local obtuvo 2 ofertas WatchGuard (1 con punto), 2 Adlook (2 con punto) y 4 Aleph (4 con punto), todas con enlace al anuncio oficial. Están incluidas junto con Telefónica, Iberdrola, PwC, Tragsa y Tragsatec en `var/preview-telefonica/calls.json`, que alimenta la página de prueba local. Estas capturas no acreditan publicación en la web pública.
+
+La vista de prueba atribuye logos locales por `sourceId`: Telefónica usa el logotipo blanco corporativo sobre fondo azul en tarjetas y detalle; WatchGuard, Adlook y Aleph usan los logotipos de cabecera de sus tablones Lever. Iberdrola, PwC y Tragsa ya tenían logo. Las fuentes sin marca empresarial verificada mantienen la marca neutra.
 
 ## Menú de ayuda y privacidad — 28/11/2026
 

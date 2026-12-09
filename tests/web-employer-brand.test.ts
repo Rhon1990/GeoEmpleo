@@ -15,12 +15,16 @@ const publicBrands={
   'workday-iberdrola':['/brands/iberdrola.jpg','Iberdrola'],
   'workday-repsol':['/brands/repsol.jpg','Repsol'],
   'successfactors-ey':['/brands/ey.png','EY'],
+  'successfactors-telefonica':['/brands/telefonica.png','Telefónica'],
   'pwc-campus':['/brands/pwc.svg','PwC'],
   'talentclue-mcdonalds':['/brands/mcdonalds.svg','McDonald’s'],
   'bizneo-burger-king':['/brands/burger-king.svg','Burger King'],
   'amrest-kfc':['/brands/kfc.svg','KFC'],
   'lever-jobandtalent':['/brands/jobandtalent.png','Job&Talent'],
   'lever-skydance':['/brands/skydance.jpg','Skydance'],
+  'lever-watchguard':['/brands/watchguard.png','WatchGuard'],
+  'lever-adlook':['/brands/adlook.png','Adlook'],
+  'lever-aleph':['/brands/aleph.png','Aleph'],
   'bizneo-plenergy':['/brands/plenergy.png','Plenergy'],
   'bizneo-telepizza':['/brands/telepizza.svg','Telepizza'],
   'bizneo-iman':['/brands/iman.png','IMAN'],
@@ -102,6 +106,12 @@ test('los logotipos claros de Adecco y Deloitte conservan contraste en tarjetas 
   assert.match(css,new RegExp(`\\.job-visual:has\\(img\\[src\\$="${asset.replace('.','\\.')}"\\]\\)\\{background:#[0-9a-f]{6}\\}`));
   assert.match(css,new RegExp(`\\.detail-brand img\\[src\\$="${asset.replace('.','\\.')}"\\]\\{background:#[0-9a-f]{6}`));
  }
+});
+
+test('el logotipo blanco de Telefónica se ve sobre fondo azul en tarjetas y detalle',()=>{
+ const css=readFileSync(resolve('apps/web-preview/public/styles.css'),'utf8');
+ assert.match(css,/\.job-visual:has\(img\[src\$="telefonica\.png"\]\)\{background:#0066ff\}/);
+ assert.match(css,/\.detail-brand img\[src\$="telefonica\.png"\]\{width:112px;background:#0066ff;border-color:#0066ff\}/);
 });
 
 test('el logotipo blanco de Sacyr conserva contraste en tarjetas y detalle',()=>{

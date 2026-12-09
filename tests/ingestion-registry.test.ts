@@ -11,11 +11,28 @@ test('el registro distingue fuentes activas y bloqueadas sin credenciales', () =
 });
 
 test('los tablones empresariales verificados figuran activos en el registro',()=>{
-  for(const id of ['successfactors-vithas','successfactors-mapfre','successfactors-capgemini','successfactors-melia']) {
+  for(const id of ['successfactors-vithas','successfactors-mapfre','successfactors-capgemini','successfactors-melia','successfactors-telefonica']) {
     const source=sourceRegistry.get(id);
     assert.equal(source?.kind,'ats');
     assert.equal(source?.status,'active');
     assert.equal(new URL(source.endpoint!).protocol,'https:');
+  }
+});
+
+test('registra las empresas nuevas sin activar capturas no verificadas',()=>{
+  const expected:ReadonlyArray<[string,'candidate'|'authorization_required',string]>=[
+    ['amazon-jobs','candidate','https://www.amazon.jobs/es/search?country%5B%5D=ESP'],
+    ['ikea-jobs','authorization_required','https://jobs.ikea.com/es/buscar-trabajo/ESPA%C3%91A/22908/1'],
+    ['dhl-empleo','candidate','https://careers.dhl.com/eu/es/dhl-espana'],
+    ['mango-empleo','authorization_required','https://jobs.mango.com/es/work'],
+    ['renfe-empleo','candidate','https://empleo.renfe.com/viewalljobs/'],
+    ['aena-empleo','candidate','https://empleo.aena.es/empleo/sede/Inicio.jsp'],
+    ['correos-empleo','candidate','https://empleo.correos.com/content/Gestiona-tu-perfil/?locale=es_ES'],
+  ];
+  for(const [id,status,endpoint] of expected) {
+    const source=sourceRegistry.get(id);
+    assert.equal(source?.status,status,id);
+    assert.equal(source?.endpoint,endpoint,id);
   }
 });
 

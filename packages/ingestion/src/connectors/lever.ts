@@ -13,12 +13,15 @@ export interface LeverBoard {
 export const leverBoards: readonly LeverBoard[] = [
   { sourceId: 'lever-jobandtalent', boardToken: 'jobandtalent', employer: 'Job&Talent' },
   { sourceId: 'lever-skydance', boardToken: 'skydance', employer: 'Skydance Animation Madrid', allowUnqualifiedSpanishLocation: true },
+  { sourceId: 'lever-watchguard', boardToken: 'watchguard', employer: 'WatchGuard' },
+  { sourceId: 'lever-adlook', boardToken: 'adlook', employer: 'Adlook' },
+  { sourceId: 'lever-aleph', boardToken: 'aleph', employer: 'Aleph' },
 ];
 
 function spanishLocation(label: string, board: LeverBoard) {
   const parts = label.split(',').map(part => part.trim()).filter(Boolean);
   const country = parts.at(-1);
-  if (country !== 'ES' && !(board.allowUnqualifiedSpanishLocation && parts.length === 1)) return null;
+  if (country !== 'ES' && country !== 'Spain' && !(board.allowUnqualifiedSpanishLocation && parts.length === 1)) return null;
   const rawCity = parts[0]?.replace(/\s+HQ$/i, '').trim() ?? '';
   const province = canonicalSpanishProvince(parts.length >= 3 ? parts[1]! : rawCity);
   if (!rawCity || !province) return null;

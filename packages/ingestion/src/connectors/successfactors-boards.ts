@@ -61,4 +61,10 @@ export const successFactorsBoards: readonly SuccessFactorsBoard[] = [
     category:'transporte',categoryLabel:'Transporte y logística',sourceLabel:'STEF · empleo oficial',
     pageSize:20,maxPages:20,paginationOffsetParam:'startrow',
   },
+  {
+    sourceId:'successfactors-telefonica',hostname:'jobs.telefonica.com',employer:'Telefónica',
+    listingPath:'/TelefonicaEspana/go/Telef%C3%B3nica-Espa%C3%B1a/5138101',jobPathPattern,
+    category:'tecnologia',categoryLabel:'Tecnología y telecomunicaciones',sourceLabel:'Telefónica · portal oficial',
+    pageSize:15,maxPages:50,
+  },
 ];

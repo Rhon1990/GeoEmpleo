@@ -2,7 +2,7 @@
 
 # Fuentes de ofertas de GeoEmpleo
 
-Inventario operativo revisado el **24/11/2026**. El registro ejecutable es
+Inventario operativo revisado el **09/12/2026**. El registro ejecutable es
 [`packages/ingestion/src/registry.ts`](../packages/ingestion/src/registry.ts) y la
 lista que recorre la ingesta diaria está en
 [`packages/ingestion/src/runner.ts`](../packages/ingestion/src/runner.ts).
@@ -10,7 +10,7 @@ Esta página explica esas fuentes; por sí sola no activa ningún portal.
 
 ## Conectores diarios activos
 
-El registro tiene 48 identificadores marcados como `active`, con adaptador
+El registro tiene 49 identificadores marcados como `active`, con adaptador
 en el runner. La tercera ejecución del 24/11/2026 actualizó por HTTPS el catálogo
 público a 24.178 ofertas; la comprobación pública posterior mostró el mismo total
 y el sello 21:25 h. Sus resultados por fuente están en el artifact del
@@ -31,6 +31,9 @@ que sigan abiertas.
 | `andalucia-entidades` | [Junta de Andalucía, entidades instrumentales](https://datos.juntadeandalucia.es/api/v0/job-offering-public-sector/search?announcement_status=En%20curso&job_official_degree_requirements=-&announcement_type=-&provinces=-&job_agreement=-&order_by=id&mode=DESC&format=json&size=0) | Datos públicos | Actualizada |
 | `lever-jobandtalent` | [Job&Talent](https://api.lever.co/v0/postings/jobandtalent?mode=json) | Lever | Actualizada |
 | `lever-skydance` | [Skydance Animation Madrid](https://api.lever.co/v0/postings/skydance?mode=json) | Lever | Actualizada |
+| `lever-watchguard` | [WatchGuard](https://jobs.lever.co/watchguard) | Lever; solo ubicaciones españolas explícitas | Captura local 09/12/2026: 2 ofertas, 1 con punto; pendiente de publicación pública |
+| `lever-adlook` | [Adlook](https://jobs.lever.co/adlook) | Lever; solo ubicaciones españolas explícitas | Captura local 09/12/2026: 2 ofertas, 2 con punto; pendiente de publicación pública |
+| `lever-aleph` | [Aleph](https://jobs.lever.co/aleph) | Lever; solo ubicaciones españolas explícitas | Captura local 09/12/2026: 4 ofertas, 4 con punto; pendiente de publicación pública |
 | `bizneo-burger-king` | [Burger King España](https://empleo.bkspain.es/jobs) | Tablón Bizneo | Portal 404 el 06/11/2026; también falló el run 45470777688 y la instantánea fallida caduca a las 72 horas |
 | `bizneo-plenergy` | [Plenergy](https://empleo.plenergy.es/jobs) | Tablón Bizneo | Actualizada |
 | `bizneo-telepizza` | [Telepizza](https://ofertas.fooddeliverybrands.com/jobs) | Tablón Bizneo | Actualizada |
@@ -38,6 +41,7 @@ que sigan abiertas.
 | `successfactors-mapfre` | [MAPFRE](https://jobs.mapfre.com/go/PROFESIONALES/3296401/) | SuccessFactors | Actualizada |
 | `successfactors-capgemini` | [Capgemini España](https://www.capgemini.com/es-es/join-us/) | Endpoint JSON del buscador oficial español; fichas finales en SuccessFactors | Captura aislada 06/11/2026: 282 ofertas españolas, 117 con municipio verificado |
 | `successfactors-melia` | [Meliá Hotels International](https://careers.melia.com/go/Profesionales-de-hotel/8861001/) | SuccessFactors | Actualizada |
+| `successfactors-telefonica` | [Telefónica España](https://jobs.telefonica.com/TelefonicaEspana/go/Telef%C3%B3nica-Espa%C3%B1a/5138101) | SuccessFactors; listado y fichas oficiales con fecha, ubicación y descripción | Captura directa 09/12/2026: 36 ofertas, 25 con punto municipal verificado; primera observación del conector, aún sin publicación en catálogo |
 | `successfactors-kpmg` | [KPMG](https://carreras.kpmg.es/search/) | SuccessFactors | Captura aislada 04/11/2026: 177 fichas completas, 132 con punto; cuatro descripciones vacías y una ficha cubierta excluidas |
 | `successfactors-deloitte` | [Deloitte](https://empleo.es.deloitte.com/search/) | SuccessFactors, tarjetas | Captura aislada 04/11/2026: 314 fichas únicas, 279 con punto |
 | `successfactors-ilunion` | [ILUNION](https://empleo.ilunion.com/Ilunion/go/TODAS-LAS-OFERTAS-ILUNION/9135102/) | SuccessFactors, tarjetas | Captura aislada 04/11/2026: 439 fichas únicas, 205 con punto; tres fichas de Fundación ONCE y una cubierta excluidas |
@@ -100,7 +104,13 @@ fichas de Grupo DISA pueden corresponder a estaciones de esa marca.
 | InfoJobs | `credentials_required` | Acceso autorizado y condiciones de uso verificadas |
 | Adzuna España | `paused` por el objetivo de coste cero | No activar un plan de pago; revisar condiciones si cambia la oferta |
 | LinkedIn | `authorization_required` | Acuerdo o canal autorizado |
-| Correos | Portal explorado, sin conector | Obtener localidad laboral verificable en cada publicación |
+| Correos | [Portal oficial](https://empleo.correos.com/content/Gestiona-tu-perfil/?locale=es_ES); `candidate`, sin captura diaria | Validar un canal completo y obtener localidad laboral verificable en cada publicación |
+| Amazon España | [Portal oficial](https://www.amazon.jobs/es/search?country%5B%5D=ESP) responde; la vista consultada es dinámica | Validar captura completa, identificadores, enlaces y localidades antes de activar |
+| IKEA España | [Portal oficial](https://jobs.ikea.com/es/buscar-trabajo/ESPA%C3%91A/22908/1); sus [condiciones](https://jobs.ikea.com/en/terms) restringen robots y reutilización automática | Permiso escrito para automatizar y reutilizar las ofertas |
+| DHL España | [Portal oficial](https://careers.dhl.com/eu/es/dhl-espana) responde; usa una plataforma dinámica | Validar canal estable, captura completa, identificadores y municipios |
+| Mango | [Portal oficial](https://jobs.mango.com/es/work) devuelve HTTP 403 a la captura directa | Canal accesible y autorizado; no se elude el bloqueo |
+| Renfe | [Portal oficial de convocatorias](https://empleo.renfe.com/viewalljobs/) | Validar vigencia, plazos, IDs y localidades de cada convocatoria |
+| Aena | [Portal oficial de empleo público](https://empleo.aena.es/empleo/sede/Inicio.jsp) | Validar convocatorias vigentes, plazos, IDs y localidades |
 | Unide | Los enlaces aportados son búsquedas por palabra clave en InfoJobs | Encontrar catálogo oficial público con ID, vigencia y localidad |
 | Farmacia | Es un sector, no una empresa canónica | Integrar fuentes verificables del sector sin atribuir una marca ficticia |
 | Lupa Supermercados | [Portal oficial](https://lupa.epreselec.com/Ofertas/Ofertas.aspx) devuelve HTTP 405 y una verificación interactiva a la captura programada | Obtener un canal permitido y estable, sin eludir la verificación |

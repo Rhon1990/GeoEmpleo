@@ -57,3 +57,7 @@ Estos archivos se sirven desde GeoEmpleo360 para evitar peticiones de imagen a t
 La atribución de imagen se cubre mediante pruebas en `tests/web-employer-brand.test.ts`. Las ofertas públicas, directas y de fuentes sin empleador empresarial identificable usan `geoempleo-neutral.svg`.
 
 | `manpower.svg` | Manpower | [Logotipo del portal oficial](https://www.manpower.es/es/all-jobs); uso autorizado según confirmación del usuario del 30/11/2026 |
+| `telefonica.png` | Telefónica | [Logotipo blanco de la web corporativa](https://www.telefonica.com/es/wp-content/uploads/sites/4/2021/01/telefonica-logo.png), mostrado sobre azul Telefónica |
+| `watchguard.png` | WatchGuard | [Cabecera del tablón oficial](https://jobs.lever.co/watchguard) |
+| `adlook.png` | Adlook | [Cabecera del tablón oficial](https://jobs.lever.co/adlook) |
+| `aleph.png` | Aleph | [Cabecera del tablón oficial](https://jobs.lever.co/aleph) |

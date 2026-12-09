@@ -203,6 +203,20 @@ const definitions: readonly SourceDefinition[] = [
     endpoint:'https://barcelo.wd3.myworkdayjobs.com/en-US/Barcelo_Careers',licenseUrl:'https://www.barcelo.com/es-us/informacion-general/barcelo-pro/aviso-legal/'},
   {id:'successfactors-grupo-fuertes',name:'Grupo Fuertes · portal oficial',countryCode:'ES',kind:'ats',status:'active',
     endpoint:'https://jobs.grupofuertes.com/search/?q=&sortColumn=referencedate&sortDirection=desc',licenseUrl:'https://jobs.grupofuertes.com/content/Aviso-Legal/?locale=es_ES'},
+  {id:'amazon-jobs',name:'Amazon España · portal oficial',countryCode:'ES',kind:'ats',status:'candidate',
+    endpoint:'https://www.amazon.jobs/es/search?country%5B%5D=ESP',licenseUrl:null},
+  {id:'ikea-jobs',name:'IKEA España · portal oficial',countryCode:'ES',kind:'agreement',status:'authorization_required',
+    endpoint:'https://jobs.ikea.com/es/buscar-trabajo/ESPA%C3%91A/22908/1',licenseUrl:'https://jobs.ikea.com/en/terms'},
+  {id:'dhl-empleo',name:'DHL España · portal oficial',countryCode:'ES',kind:'ats',status:'candidate',
+    endpoint:'https://careers.dhl.com/eu/es/dhl-espana',licenseUrl:null},
+  {id:'mango-empleo',name:'Mango · portal oficial',countryCode:'ES',kind:'agreement',status:'authorization_required',
+    endpoint:'https://jobs.mango.com/es/work',licenseUrl:null},
+  {id:'renfe-empleo',name:'Renfe · convocatorias de empleo',countryCode:'ES',kind:'observed_listing',status:'candidate',
+    endpoint:'https://empleo.renfe.com/viewalljobs/',licenseUrl:null},
+  {id:'aena-empleo',name:'Aena · empleo público',countryCode:'ES',kind:'observed_listing',status:'candidate',
+    endpoint:'https://empleo.aena.es/empleo/sede/Inicio.jsp',licenseUrl:null},
+  {id:'correos-empleo',name:'Correos · portal de empleo',countryCode:'ES',kind:'ats',status:'candidate',
+    endpoint:'https://empleo.correos.com/content/Gestiona-tu-perfil/?locale=es_ES',licenseUrl:null},
 ];
 
 export interface SourceRegistry {
