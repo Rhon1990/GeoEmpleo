@@ -33,6 +33,7 @@ dialog{border:1px solid #d5ddcd;padding:0;border-radius:18px;width:min(680px,cal
 .job-visual:has(img[src$="telepizza.svg"]){background:#c8102e}
 .job-visual:has(img[src$="accenture.svg"]){background:#22112f}
 .job-visual:has(img[src$="kpmg.png"]){background:#00338d}
+.job-visual:has(img[src$="telefonica.png"]){background:#0066ff}
 .job-visual:has(img[src$="adecco.svg"]){background:#c81d25}
 .job-visual:has(img[src$="sacyr.png"]){background:#006b45}
 .job-visual:has(img[src$="stef.png"]){background:#005aaa}
@@ -47,6 +48,7 @@ dialog{border:1px solid #d5ddcd;padding:0;border-radius:18px;width:min(680px,cal
 .detail-brand img[src$="telepizza.svg"]{background:#c8102e;border-color:#c8102e}
 .detail-brand img[src$="accenture.svg"]{background:#22112f;border-color:#22112f}
 .detail-brand img[src$="kpmg.png"]{background:#00338d;border-color:#00338d}
+.detail-brand img[src$="telefonica.png"]{width:112px;background:#0066ff;border-color:#0066ff}
 .detail-brand img[src$="adecco.svg"]{background:#c81d25;border-color:#c81d25}
 .detail-brand img[src$="sacyr.png"]{background:#006b45;border-color:#006b45}
 .detail-brand img[src$="stef.png"]{width:112px;background:#005aaa;border-color:#005aaa}

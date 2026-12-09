@@ -511,7 +511,9 @@ async function showDetail(call,{panMap=false,revealCard=false}={}) {
   const request=new AbortController();detailRequest=request;
   const content=document.querySelector('#detail-content');
   const loadingTitle=element('h2',call.title);loadingTitle.id='detail-title';
-  content.replaceChildren(loadingTitle,element('p','Cargando el texto de la oferta…'));
+  const loadingBody=element('div',undefined,'detail-body');
+  loadingBody.append(loadingTitle,element('p','Cargando el texto de la oferta…'));
+  content.replaceChildren(loadingBody);
   if(!detail.open) detail.showModal();
   try {
     const response=await siteFetch(`/api/job?id=${encodeURIComponent(call.id)}`,{signal:request.signal});
@@ -525,7 +527,9 @@ async function showDetail(call,{panMap=false,revealCard=false}={}) {
     const errorTitle=element('h2','No se pudo cargar el detalle');errorTitle.id='detail-title';
     const retry=element('p','Vuelve a abrir la oferta para reintentar.');
     const original=sourceLink('Consultar en la fuente original ↗',call.sourceUrl,'primary-button');
-    content.replaceChildren(errorTitle,retry,...(original?[original]:[]));
+    const errorBody=element('div',undefined,'detail-body');
+    errorBody.append(errorTitle,retry,...(original?[original]:[]));
+    content.replaceChildren(errorBody);
   }
 }
 

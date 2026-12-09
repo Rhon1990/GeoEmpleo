@@ -50,7 +50,7 @@ const previewAssets = new Map([
 ]);
 
 const brandAssets = [
-  'primark.svg','santander.png','iberdrola.jpg','repsol.jpg','ey.png','pwc.svg',
+  'primark.svg','santander.png','iberdrola.jpg','repsol.jpg','ey.png','pwc.svg','telefonica.png','watchguard.png','adlook.png','aleph.png',
   'accenture.svg','acciona.svg','adecco.svg','alsea.png','alcampo.png','bp.svg','burger-king.svg','capgemini.png','carrefour.svg','clece.png','coviran.png','crit.png','decathlon.png','deloitte.png','dia.png','disa.png','domusvi.png','el-corte-ingles.svg','el-jornalero.svg','elecnor.png','eulen.webp','faster.png','ferrovial.png','galp.png','geoempleo-neutral.svg','gi-group.jpg','grupo-an.png','grupo-fuertes.jpg','ilunion.jpg','iman.png','indra.png','iss.png','jobandtalent.png','kfc.svg','kpmg.png','leroy-merlin.png','lidl.svg','manpower.svg','mapfre.png','mcdonalds.svg','melia.svg','mercadona.svg','michael-page.svg','moeve.png','plenergy.png','quironsalud.jpg','randstad.svg','sacyr.png','skydance.jpg','stef.png','synergie.png','telepizza.svg','temporing.png','tragsa.png','vithas.png',
 ];
 const materialSymbolAssets = ['menu.svg','arrow-back-ios.svg','arrow-forward-ios.svg','close.svg','favorite-filled.svg','favorite-outline.svg','location-on.svg','more-vert.svg','progress-activity.svg','share.svg'];

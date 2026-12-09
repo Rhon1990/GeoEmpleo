@@ -321,7 +321,7 @@ test('tablones SuccessFactors oficiales tienen identidad, categoría y URL propi
   assert.deepEqual(successFactorsBoards.map(item=>item.sourceId),[
     'successfactors-ey',
     'successfactors-vithas','successfactors-mapfre','successfactors-capgemini','successfactors-melia','successfactors-kpmg',
-    'successfactors-deloitte','successfactors-ilunion','stef-oficial',
+    'successfactors-deloitte','successfactors-ilunion','stef-oficial','successfactors-telefonica',
   ]);
   for(const item of successFactorsBoards) {
     assert.match(item.hostname,/^[a-z0-9.-]+$/);
@@ -329,6 +329,33 @@ test('tablones SuccessFactors oficiales tienen identidad, categoría y URL propi
     assert.ok(item.categoryLabel);
     assert.ok(item.employer);
   }
+});
+
+test('Telefónica captura su listado SuccessFactors y conserva solo la geografía verificada',async()=>{
+  const board=successFactorsBoards.find(item=>item.sourceId==='successfactors-telefonica');
+  assert.ok(board);
+  assert.equal(sourceRegistry.get(board.sourceId)?.status,'active');
+  assert.equal(sourceRegistry.get(board.sourceId)?.endpoint,
+    'https://jobs.telefonica.com/TelefonicaEspana/go/Telef%C3%B3nica-Espa%C3%B1a/5138101');
+  const listing='<span class="paginationLabel">Resultados 1 – 1 de 1</span><table><tr class="data-row"><td><a class="jobTitle-link" href="/job/Madrid-Responsable-de-analisis/1234567890/">Responsable de análisis</a></td><td class="colLocation">MADRID, ES</td><td class="colDate">9 dic 2026</td></tr></table>';
+  const detail='<meta itemprop="datePosted" content="Wed Dec 09 02:01:00 UTC 2026"><h1 id="job-title">Responsable de análisis</h1><span itemprop="description"><p>Información del puesto.</p></span>';
+  const requests:string[]=[];
+  const fetchImpl=(async(input:string|URL|Request)=>{
+    const url=new URL(input instanceof Request?input.url:String(input));
+    requests.push(url.href);
+    return new Response(url.pathname.startsWith('/job/')?detail:listing,{headers:{'content-type':'text/html'}});
+  }) as typeof fetch;
+  const jobs=await fetchSuccessFactorsOffers(board,'2026-12-09T15:00:00Z',
+    city=>city==='MADRID'?madridResolved:null,fetchImpl);
+  assert.deepEqual(requests,[
+    'https://jobs.telefonica.com/TelefonicaEspana/go/Telef%C3%B3nica-Espa%C3%B1a/5138101',
+    'https://jobs.telefonica.com/job/Madrid-Responsable-de-analisis/1234567890/',
+  ]);
+  assert.equal(jobs.length,1);
+  assert.equal(jobs[0]?.sourceId,'successfactors-telefonica');
+  assert.equal(jobs[0]?.employer,'Telefónica');
+  assert.equal(jobs[0]?.publishedAt,'2026-12-09');
+  assert.deepEqual(jobs[0]?.location?.point,[-3.7038,40.4168]);
 });
 
 test('KPMG conserva una fuente única y sitúa solo su municipio español verificado',async()=>{
