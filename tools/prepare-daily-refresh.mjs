@@ -8,19 +8,22 @@ import {fetchPublishedFullCatalog} from './validate-daily-catalog.mjs';
 const catalogUrl='https://geoempleo-49978.web.app/data/calls-full.json';
 const madridDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
 
-export async function prepareDailyRefresh({catalogPath,statusPath=join(dirname(catalogPath),'ingestion-status.json'),now=Date.now(),force=false,fetchImpl=fetch}) {
+export async function prepareDailyRefresh({catalogPath,statusPath=join(dirname(catalogPath),'ingestion-status.json'),now=Date.now(),force=false,preserveState=false,fetchImpl=fetch}) {
   const catalog=await fetchPublishedFullCatalog(`${catalogUrl}?refreshCheck=${now}`,fetchImpl);
   const checkedAt=Date.parse(catalog.checkedAt);
   if(!Number.isFinite(checkedAt)||checkedAt>now+300_000)throw new TypeError('Fecha del catálogo publicado inválida');
   if(!catalog.calls.length)throw new TypeError('El catálogo publicado está vacío');
-  const statusUrl=new URL('ingestion-status.json',catalogUrl);
-  statusUrl.searchParams.set('refreshCheck',String(now));
-  const statusResponse=await fetchImpl(statusUrl.href,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(30_000)});
-  if(statusResponse.status!==404&&!statusResponse.ok)throw new Error(`No se pudo recuperar el estado publicado: HTTP ${statusResponse.status}`);
-  const status=statusResponse.status===404?null:parseIngestionStatus(await statusResponse.json(),catalog.checkedAt);
   const sameMadridDay=madridDate.format(checkedAt)===madridDate.format(now);
-  const sourceIds=!force&&sameMadridDay&&status?.pendingSourceIds.length?status.pendingSourceIds:null;
-  const required=force||!sameMadridDay||status===null||sourceIds!==null;
+  let status=null;
+  if(preserveState||(!force&&sameMadridDay)) {
+    const statusUrl=new URL('ingestion-status.json',catalogUrl);
+    statusUrl.searchParams.set('refreshCheck',String(now));
+    const statusResponse=await fetchImpl(statusUrl.href,{headers:{'cache-control':'no-cache'},signal:AbortSignal.timeout(30_000)});
+    if(statusResponse.status!==404&&!statusResponse.ok)throw new Error(`No se pudo recuperar el estado publicado: HTTP ${statusResponse.status}`);
+    status=statusResponse.status===404?null:parseIngestionStatus(await statusResponse.json(),catalog.checkedAt);
+  }
+  const sourceIds=!force&&!preserveState&&sameMadridDay&&status?.pendingSourceIds.length?status.pendingSourceIds:null;
+  const required=preserveState||force||!sameMadridDay||status===null||sourceIds!==null;
   if(required) {
     await writeJsonAtomic(catalogPath,catalog);
     if(status)await writeJsonAtomic(statusPath,status);
@@ -31,7 +34,7 @@ export async function prepareDailyRefresh({catalogPath,statusPath=join(dirname(c
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
-    const result=await prepareDailyRefresh({catalogPath:'apps/web-preview/public/data/calls.json',force:process.env.GITHUB_EVENT_NAME==='workflow_dispatch'});
+    const result=await prepareDailyRefresh({catalogPath:'apps/web-preview/public/data/calls.json',force:process.env.GITHUB_EVENT_NAME==='workflow_dispatch',preserveState:process.env.GEOEMPLEO_PRESERVE_STATUS==='1'});
     if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,`required=${result.required}\nsource_ids=${result.sourceIds===null?'':JSON.stringify(result.sourceIds)}\n`);
     const message=result.required?`Se actualizará desde el último catálogo público: ${result.offers} ofertas; ${result.checkedAt}.`:`El catálogo público ya está actualizado hoy: ${result.checkedAt}. Se omite la captura de respaldo.`;
     console.log(message);

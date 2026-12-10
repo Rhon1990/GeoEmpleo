@@ -32,10 +32,11 @@ test('falls back to the legacy full catalog only when the new archive is absent'
   const urls:string[]=[];
   await prepareDailyRefresh({catalogPath,now,fetchImpl:async url=>{
     urls.push(String(url));
-    return new Response(urls.length===1||urls.length===3?'':JSON.stringify(previous),{status:urls.length===1||urls.length===3?404:200});
+    return new Response(urls.length===1?'':JSON.stringify(previous),{status:urls.length===1?404:200});
   }});
   assert.match(urls[0],/\/data\/calls-full\.json\?/);
   assert.match(urls[1],/\/data\/calls\.json\?/);
+  assert.equal(urls.length,2);
   assert.deepEqual(JSON.parse(await readFile(catalogPath,'utf8')),previous);
 });
 test('never uses the reduced search index as an ingestion baseline',async()=>{
@@ -86,11 +87,69 @@ test('same-day catalogue without published state requires a full capture',async(
   assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
   await assert.rejects(readFile(statusPath,'utf8'),{code:'ENOENT'});
 });
-test('a new Madrid day requires a full capture even with pending sources',async()=>{
+test('a new Madrid day requires a full capture',async()=>{
   const catalogPath=await setup();
-  const status={checkedAt:previous.checkedAt,pendingSourceIds:['sef-murcia']};
-  const result=await prepareDailyRefresh({catalogPath,now,fetchImpl:publishedFetch(previous,new Response(JSON.stringify(status)))});
+  const result=await prepareDailyRefresh({catalogPath,now,fetchImpl:publishedFetch(previous,new Response('',{status:503}))});
   assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+});
+for(const [name,statusResponse] of [
+  ['mismatched state',()=>new Response(JSON.stringify({checkedAt:today.checkedAt,pendingSourceIds:['sef-murcia']}))],
+  ['HTTP 503',()=>new Response('',{status:503})],
+] as const) test(`new-day full capture does not fetch ${name}`,async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  await writeFile(statusPath,'{"checkedAt":"stale"}');
+  const requested:string[]=[];
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,fetchImpl:async url=>{
+    requested.push(String(url));
+    return publishedFetch(previous,statusResponse())(url);
+  }});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+  assert.equal(requested.length,1);
+  assert.deepEqual(JSON.parse(await readFile(catalogPath,'utf8')),previous);
+  await assert.rejects(readFile(statusPath,'utf8'),{code:'ENOENT'});
+});
+test('manual force does not fetch remote state and clears stale local state',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  await writeFile(statusPath,'{"checkedAt":"stale"}');
+  const requested:string[]=[];
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,force:true,fetchImpl:async url=>{
+    requested.push(String(url));
+    return publishedFetch(today,new Response('',{status:503}))(url);
+  }});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+  assert.equal(requested.length,1);
+  await assert.rejects(readFile(statusPath,'utf8'),{code:'ENOENT'});
+});
+test('preserveState fetches and copies valid state on a new Madrid day',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  const status={checkedAt:previous.checkedAt,pendingSourceIds:['sef-murcia']};
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,preserveState:true,fetchImpl:publishedFetch(previous,new Response(JSON.stringify(status)))});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+  assert.deepEqual(JSON.parse(await readFile(statusPath,'utf8')),status);
+});
+test('preserveState copies a same-day complete state for an interface-only deployment',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  const status={checkedAt:today.checkedAt,pendingSourceIds:[]};
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,preserveState:true,fetchImpl:publishedFetch(today,new Response(JSON.stringify(status)))});
+  assert.equal(result.required,true);
+  assert.deepEqual(JSON.parse(await readFile(statusPath,'utf8')),status);
+});
+for(const [name,statusResponse] of [
+  ['mismatched state',()=>new Response(JSON.stringify({checkedAt:today.checkedAt,pendingSourceIds:['sef-murcia']}))],
+  ['HTTP 503',()=>new Response('',{status:503})],
+] as const) test(`preserveState aborts on new-day ${name} without local changes`,async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  await writeFile(statusPath,'{"checkedAt":"old"}');
+  const beforeCatalog=await readFile(catalogPath,'utf8');
+  const beforeStatus=await readFile(statusPath,'utf8');
+  await assert.rejects(prepareDailyRefresh({catalogPath,statusPath,now,preserveState:true,fetchImpl:publishedFetch(previous,statusResponse())}));
+  assert.equal(await readFile(catalogPath,'utf8'),beforeCatalog);
+  assert.equal(await readFile(statusPath,'utf8'),beforeStatus);
 });
 test('mismatched published state aborts without changing either local file',async()=>{
   const catalogPath=await setup();
@@ -103,11 +162,11 @@ test('mismatched published state aborts without changing either local file',asyn
   assert.equal(await readFile(catalogPath,'utf8'),beforeCatalog);
   assert.equal(await readFile(statusPath,'utf8'),beforeStatus);
 });
-test('force copies the published state but selects a full capture',async()=>{
+test('UI force preserves published state but selects a full capture',async()=>{
   const catalogPath=await setup();
   const statusPath=statusPathFor(catalogPath);
   const status={checkedAt:today.checkedAt,pendingSourceIds:['sef-murcia']};
-  const result=await prepareDailyRefresh({catalogPath,statusPath,now,force:true,fetchImpl:publishedFetch(today,new Response(JSON.stringify(status)))});
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,force:true,preserveState:true,fetchImpl:publishedFetch(today,new Response(JSON.stringify(status)))});
   assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
   assert.deepEqual(JSON.parse(await readFile(statusPath,'utf8')),status);
 });
