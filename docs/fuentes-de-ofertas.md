@@ -210,10 +210,12 @@ Desde el directorio de trabajo de `web-preview`:
 
 GitHub Actions ejecuta `daily-offers.yml` a las 01:37, 03:37 y 05:37 de
 `Europe/Madrid`. La primera ventana captura todas las fuentes; las dos
-siguientes consultan solo las que sigan pendientes. Google Apps Script vigila
-el `checkedAt` público cada 15 minutos entre las 07:00 y las 12:00 y puede
-lanzar una ejecución de emergencia si ninguna ventana publicó un catálogo del
-día. Su enfriamiento de 60 minutos evita disparos duplicados. También se puede
+siguientes consultan solo las que sigan pendientes. Google Apps Script comprueba
+cada 5 minutos si GitHub creó la ejecución de cada ventana y la despacha si
+falta tras cinco minutos de margen. También vigila el `checkedAt` público entre
+las 07:00 y las 12:00 y puede lanzar una ejecución de emergencia si ninguna
+ventana publicó un catálogo del día. Su enfriamiento de 60 minutos evita
+disparos duplicados de emergencia. También se puede
 ejecutar manualmente desde Actions. La configuración y revocación están en
 [`infra/apps-script-daily-refresh`](../infra/apps-script-daily-refresh/README.md).
 

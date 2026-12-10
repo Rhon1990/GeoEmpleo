@@ -44,7 +44,7 @@ catálogo ni modificar Firebase Hosting.
 
 El proyecto de Apps Script es externo al repositorio: después de integrar este
 cambio hay que actualizar `Code.gs` en el proyecto operativo. El disparador
-existente puede seguir cada 15 minutos; el horario efectivo lo controla
+existente debe reinstalarse a cada 5 minutos con `installRecurringTrigger`; el horario efectivo lo controla
 `windowStartHour` en el código publicado allí.
 
 ## Operación y coste
