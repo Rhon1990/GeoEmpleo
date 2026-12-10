@@ -6,7 +6,7 @@ on:
     - cron: '37 1,3,5 * * *'
       timezone: Europe/Madrid
     # Prueba temporal del 10/12/2026; retirar tras verificar tres ejecuciones.
-    - cron: '10 16,17,18 10 12 *'
+    - cron: '30 16,17,18 10 12 *'
       timezone: Europe/Madrid
   workflow_dispatch:
 
