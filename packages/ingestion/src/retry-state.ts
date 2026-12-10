@@ -41,8 +41,11 @@ export function nextIngestionStatus(
   if(!isCanonicalUtcTimestamp(report.checkedAt)) throw new TypeError('Fecha del informe de ingesta inválida');
   const pending=new Set<string>();
   const sourceResults=new Map<string,'success'|'failed'>();
+  const seenSourceIds=new Set<string>();
   for(const source of report.sources) {
     if(!isSourceId(source.sourceId)) throw new TypeError('ID de fuente del informe inválido');
+    if(seenSourceIds.has(source.sourceId)) throw new TypeError('Fuente duplicada en el informe');
+    seenSourceIds.add(source.sourceId);
     if(source.status!=='success'&&source.status!=='failed') throw new TypeError('Estado de fuente del informe inválido');
     sourceResults.set(source.sourceId,source.status);
   }

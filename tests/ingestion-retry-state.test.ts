@@ -63,3 +63,10 @@ test('next state rejects malformed IDs and statuses',()=>{
   assert.throws(()=>nextIngestionStatus(invalidId,null,false));
   assert.throws(()=>nextIngestionStatus(invalidStatus,null,false));
 });
+
+test('next state rejects duplicate source results',()=>{
+  assert.throws(()=>nextIngestionStatus({checkedAt,status:'partial',published:0,sources:[
+    {sourceId:'sef-murcia',status:'failed',received:0,mapped:0,reason:null},
+    {sourceId:'sef-murcia',status:'success',received:1,mapped:1,reason:null},
+  ]},null,false));
+});
