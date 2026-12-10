@@ -119,6 +119,34 @@ test('does not access services outside the Madrid morning window',async()=>{
   assert.equal(app.checkAndDispatch().status,'outside-window');
 });
 
+test('emergency window starts at 07:00 Madrid after the last scheduled run',async()=>{
+  for(const [instant,expected,expectedDispatches] of [
+    ['2026-12-10T05:00:00Z','outside-window',0], // 06:00 Madrid
+    ['2026-12-10T06:00:00Z','dispatched',1], // 07:00 Madrid
+  ] as const){
+    let dispatches=0;
+    const now=Date.parse(instant);
+    const app=await loadAppsScript({
+      Date:class extends Date {static now(){return now;}},
+      Utilities:{formatDate:(date:Date,_zone:string,format:string)=>new Intl.DateTimeFormat('en-CA',{
+        timeZone:'Europe/Madrid',
+        ...(format==='H'?{hour:'numeric',hourCycle:'h23' as const}:{year:'numeric',month:'2-digit',day:'2-digit'}),
+      }).format(date)},
+      PropertiesService:{getScriptProperties:()=>({
+        getProperty:(name:string)=>name==='GEOEMPLEO_GITHUB_TOKEN'?'test-token':null,
+        setProperty:()=>{},
+      })},
+      UrlFetchApp:{fetch:(url:string)=>{
+        if(url.includes('/data/calls.json'))return {getResponseCode:()=>206,getContentText:()=>'{"checkedAt":"2026-12-09T01:00:00Z",'};
+        dispatches++;
+        return {getResponseCode:()=>204,getContentText:()=>''};
+      }},
+    });
+    assert.equal(app.checkAndDispatch().status,expected,instant);
+    assert.equal(dispatches,expectedDispatches,instant);
+  }
+});
+
 test('replaces duplicate recurring triggers with one 15 minute trigger',async()=>{
   const deleted:unknown[]=[];
   const created:Array<{handler:string;minutes:number}>=[];

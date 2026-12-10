@@ -208,19 +208,23 @@ Desde el directorio de trabajo de `web-preview`:
 
 ## Actualización autónoma sin Codex
 
-Google Apps Script actúa como vigilante externo principal: cada 15 minutos,
-entre las 05:00 y las 12:00 de `Europe/Madrid`, comprueba el `checkedAt` público
-y, si el catálogo aún no es del día, ejecuta `daily-offers.yml` en `main`. Un
-enfriamiento de 60 minutos evita disparos duplicados. El workflow conserva como
-respaldo sus horarios de las 05:37, 07:37 y 09:37, más la opción manual de la
-pestaña Actions. La configuración y revocación están documentadas en
+GitHub Actions ejecuta `daily-offers.yml` a las 01:37, 03:37 y 05:37 de
+`Europe/Madrid`. La primera ventana captura todas las fuentes; las dos
+siguientes consultan solo las que sigan pendientes. Google Apps Script vigila
+el `checkedAt` público cada 15 minutos entre las 07:00 y las 12:00 y puede
+lanzar una ejecución de emergencia si ninguna ventana publicó un catálogo del
+día. Su enfriamiento de 60 minutos evita disparos duplicados. También se puede
+ejecutar manualmente desde Actions. La configuración y revocación están en
 [`infra/apps-script-daily-refresh`](../infra/apps-script-daily-refresh/README.md).
 
 El workflow captura únicamente los conectores ya activos; acepta `success` o
 `partial` si al menos una fuente se actualizó, y rechaza `failed`, un `checkedAt`
 antiguo, un catálogo inconsistente o IDs duplicados. Solo después compila,
-despliega Hosting y compara por HTTPS el catálogo publicado. Una fuente fallida
-conserva su catálogo anterior, como en la ingesta normal.
+despliega Hosting y compara por HTTPS el catálogo y su estado de pendientes en
+ambos dominios. Una fuente fallida conserva su catálogo anterior, como en la
+ingesta normal. El vigilante externo comprueba solo la fecha del catálogo;
+cuando una captura parcial ya publicó ese día, la recuperación de sus fuentes
+pendientes corresponde a las dos ventanas selectivas.
 
 El workflow está operativo en `main`. Los dos secretos obligatorios están
 configurados en el repositorio y la ejecución `40658043000` confirmó captura,
