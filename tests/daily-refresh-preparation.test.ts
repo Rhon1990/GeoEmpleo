@@ -2,10 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname,join} from 'node:path';
 import {prepareDailyRefresh} from '../tools/prepare-daily-refresh.mjs';
 const now=Date.parse('2026-10-27T07:00:00Z');
-const previous={checkedAt:'2026-10-26T15:58:30Z',calls:[{id:'published-offer',paragraphs:['Descripción original']}]};
+const previous={checkedAt:'2026-10-26T15:58:30.000Z',calls:[{id:'published-offer',paragraphs:['Descripción original']}]};
+const today={...previous,checkedAt:'2026-10-27T05:00:00.000Z'};
+const statusPathFor=(catalogPath:string)=>join(dirname(catalogPath),'ingestion-status.json');
+const publishedFetch=(catalog:typeof previous,statusResponse:Response)=>async(url:URL|RequestInfo)=>{
+  const parsed=new URL(url instanceof Request?url.url:String(url));
+  if(parsed.pathname.endsWith('/calls-full.json'))return new Response(JSON.stringify(catalog));
+  if(parsed.pathname.endsWith('/ingestion-status.json'))return statusResponse;
+  throw new Error(`Unexpected request: ${parsed.pathname}`);
+};
 async function setup(){
   const file=join(await mkdtemp(join(tmpdir(),'geoempleo-refresh-')),'calls.json');
   await writeFile(file,JSON.stringify({checkedAt:'2026-10-20T00:00:00Z',calls:[{id:'stale-git-copy'}]}));
@@ -14,7 +22,7 @@ async function setup(){
 test('uses the published baseline rather than an outdated Git copy',async()=>{
   const catalogPath=await setup();
   const urls:string[]=[];
-  const result=await prepareDailyRefresh({catalogPath,now,fetchImpl:async url=>{urls.push(String(url));return new Response(JSON.stringify(previous));}});
+  const result=await prepareDailyRefresh({catalogPath,now,fetchImpl:async url=>{urls.push(String(url));return publishedFetch(previous,new Response('',{status:404}))(url);}});
   assert.equal(result.required,true);
   assert.match(urls[0],/\/data\/calls-full\.json\?/);
   assert.deepEqual(JSON.parse(await readFile(catalogPath,'utf8')),previous);
@@ -24,7 +32,7 @@ test('falls back to the legacy full catalog only when the new archive is absent'
   const urls:string[]=[];
   await prepareDailyRefresh({catalogPath,now,fetchImpl:async url=>{
     urls.push(String(url));
-    return new Response(urls.length===1?'':JSON.stringify(previous),{status:urls.length===1?404:200});
+    return new Response(urls.length===1||urls.length===3?'':JSON.stringify(previous),{status:urls.length===1||urls.length===3?404:200});
   }});
   assert.match(urls[0],/\/data\/calls-full\.json\?/);
   assert.match(urls[1],/\/data\/calls\.json\?/);
@@ -38,13 +46,83 @@ test('never uses the reduced search index as an ingestion baseline',async()=>{
 });
 test('backup skips a catalog already updated today in Madrid',async()=>{
   const catalogPath=await setup();
-  const today={...previous,checkedAt:'2026-10-26T23:10:00Z'};
-  assert.equal((await prepareDailyRefresh({catalogPath,now,fetchImpl:async()=>new Response(JSON.stringify(today))})).required,false);
+  const today={...previous,checkedAt:'2026-10-26T23:10:00.000Z'};
+  assert.equal((await prepareDailyRefresh({catalogPath,now,fetchImpl:publishedFetch(today,new Response(JSON.stringify({checkedAt:today.checkedAt,pendingSourceIds:[]})))})).required,false);
 });
 test('manual Actions dispatch explicitly retries today',async()=>{
   const catalogPath=await setup();
-  const today={...previous,checkedAt:'2026-10-27T05:00:00Z'};
-  assert.equal((await prepareDailyRefresh({catalogPath,now,force:true,fetchImpl:async()=>new Response(JSON.stringify(today))})).required,true);
+  const today={...previous,checkedAt:'2026-10-27T05:00:00.000Z'};
+  assert.equal((await prepareDailyRefresh({catalogPath,now,force:true,fetchImpl:publishedFetch(today,new Response('',{status:404}))})).required,true);
+});
+test('same-day partial state selects only pending sources and copies both files',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  const status={checkedAt:today.checkedAt,pendingSourceIds:['sef-murcia','lanbide-euskadi']};
+  const urls:string[]=[];
+  const fetchImpl=async(url:URL|RequestInfo)=>{
+    urls.push(String(url));
+    return publishedFetch(today,new Response(JSON.stringify(status)))(url);
+  };
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,fetchImpl});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:status.pendingSourceIds});
+  assert.equal(new URL(urls[0]!).origin,new URL(urls[1]!).origin);
+  assert.deepEqual(JSON.parse(await readFile(catalogPath,'utf8')),today);
+  assert.deepEqual(JSON.parse(await readFile(statusPath,'utf8')),status);
+});
+test('same-day complete state skips the backup capture',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  const before=await readFile(catalogPath,'utf8');
+  const status={checkedAt:today.checkedAt,pendingSourceIds:[]};
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,fetchImpl:publishedFetch(today,new Response(JSON.stringify(status)))});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:false,sourceIds:null});
+  assert.equal(await readFile(catalogPath,'utf8'),before);
+});
+test('same-day catalogue without published state requires a full capture',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  await writeFile(statusPath,'{"checkedAt":"stale"}');
+  const result=await prepareDailyRefresh({catalogPath,now,fetchImpl:publishedFetch(today,new Response('',{status:404}))});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+  await assert.rejects(readFile(statusPath,'utf8'),{code:'ENOENT'});
+});
+test('a new Madrid day requires a full capture even with pending sources',async()=>{
+  const catalogPath=await setup();
+  const status={checkedAt:previous.checkedAt,pendingSourceIds:['sef-murcia']};
+  const result=await prepareDailyRefresh({catalogPath,now,fetchImpl:publishedFetch(previous,new Response(JSON.stringify(status)))});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+});
+test('mismatched published state aborts without changing either local file',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  await writeFile(statusPath,'{"checkedAt":"old"}');
+  const beforeCatalog=await readFile(catalogPath,'utf8');
+  const beforeStatus=await readFile(statusPath,'utf8');
+  const status={checkedAt:previous.checkedAt,pendingSourceIds:['sef-murcia']};
+  await assert.rejects(prepareDailyRefresh({catalogPath,statusPath,now,fetchImpl:publishedFetch(today,new Response(JSON.stringify(status)))}));
+  assert.equal(await readFile(catalogPath,'utf8'),beforeCatalog);
+  assert.equal(await readFile(statusPath,'utf8'),beforeStatus);
+});
+test('force copies the published state but selects a full capture',async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  const status={checkedAt:today.checkedAt,pendingSourceIds:['sef-murcia']};
+  const result=await prepareDailyRefresh({catalogPath,statusPath,now,force:true,fetchImpl:publishedFetch(today,new Response(JSON.stringify(status)))});
+  assert.deepEqual({required:result.required,sourceIds:result.sourceIds},{required:true,sourceIds:null});
+  assert.deepEqual(JSON.parse(await readFile(statusPath,'utf8')),status);
+});
+for(const [name,statusResponse] of [
+  ['HTTP error',new Response('',{status:503})],
+  ['malformed JSON',new Response('{invalid')],
+] as const) test(`preserves both local files on published state ${name}`,async()=>{
+  const catalogPath=await setup();
+  const statusPath=statusPathFor(catalogPath);
+  await writeFile(statusPath,'{"checkedAt":"old"}');
+  const beforeCatalog=await readFile(catalogPath,'utf8');
+  const beforeStatus=await readFile(statusPath,'utf8');
+  await assert.rejects(prepareDailyRefresh({catalogPath,statusPath,now,fetchImpl:publishedFetch(today,statusResponse)}));
+  assert.equal(await readFile(catalogPath,'utf8'),beforeCatalog);
+  assert.equal(await readFile(statusPath,'utf8'),beforeStatus);
 });
 for(const [name,response] of [
   ['HTTP error',()=>new Response('',{status:503})],
