@@ -34,6 +34,29 @@ test('runner informa causas seguras de fallo por fuente sin exponer errores remo
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 
+test('runner clasifica formatos reales de error de los conectores',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'geoempleo-connector-reasons-'));
+ try {
+  const catalogPath=join(dir,'calls.json'),placesPath=join(dir,'places.json');
+  const nationalPlacesPath=join(dir,'spain-places.json.gz'),reportPath=join(dir,'latest.json');
+  await writeFile(catalogPath,JSON.stringify({checkedAt:'2026-12-09T01:00:00.000Z',publishedAt:null,mode:'verified_snapshot',sourceConditions:'x',calls:[]}));
+  await writeFile(placesPath,JSON.stringify({places:[]}));
+  await writeFile(nationalPlacesPath,gzipSync(JSON.stringify({retrievedAt:'2026-12-10',license:'test',places:[]})));
+  const cases:[string,string,typeof fetch,string][]=[
+   ['Adecco 429','adecco-oficial',(async()=>new Response('',{status:429})) as typeof fetch,'source_http_429'],
+   ['Adecco HTML','adecco-oficial',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
+   ['Workday HTML','workday-santander',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
+   ['TalentClue vacío','talentclue-mcdonalds',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_empty_snapshot'],
+   ['HTTP 503','sef-murcia',(async()=>new Response('',{status:503})) as typeof fetch,'source_http_503'],
+  ];
+  for(const [name,sourceId,fetchImpl,reason] of cases) {
+   await assert.rejects(runDaily({catalogPath,placesPath,nationalPlacesPath,reportPath,sourceIds:[sourceId],checkedAt:'2026-12-10T01:37:00.000Z',fetchImpl}),/Todas las fuentes/,name);
+   const report=JSON.parse(await readFile(reportPath,'utf8'));
+   assert.equal(report.sources[0]?.reason,reason,name);
+  }
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
 test('runner publica Gi Group con enlace de ficha y sin punto no verificado',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'geoempleo-gigroup-'));
  try {
