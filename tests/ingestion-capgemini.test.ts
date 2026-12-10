@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {capgeminiListingUrl,fetchCapgeminiOffers} from '../packages/ingestion/src/connectors/capgemini.ts';
+import {fetchCapgeminiOffers} from '../packages/ingestion/src/connectors/capgemini.ts';
 
 const checkedAt='2026-11-06T10:00:00.000Z';
 const location={point:[-3.7,40.4] as [number,number],precision:'municipality' as const,sourceUrl:'https://www.geonames.org/3117735',sourceUpdatedAt:null,note:'Ubicación municipal aproximada; no es la dirección exacta del puesto.'};
