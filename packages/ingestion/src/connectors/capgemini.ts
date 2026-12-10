@@ -4,7 +4,7 @@ import {dateInSpain,htmlToParagraphs} from '../normalize.ts';
 import type {CityResolver} from './bizneo.ts';
 import {approximateMunicipalNote,record,requiredText} from './shared.ts';
 
-export const capgeminiListingUrl='https://www.capgemini.com/es-es/wp-json/macs/v1/jobs?country=es-es&size=5000';
+export const capgeminiListingUrl='https://cg-jobstream-api.azurewebsites.net/api/job-search?country_code=es-es&page=1&size=5000';
 const sourceId='successfactors-capgemini';
 const maximumOffers=5_000;
 

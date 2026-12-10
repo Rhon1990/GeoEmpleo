@@ -26,7 +26,7 @@ test('Capgemini usa el endpoint oficial español completo y solo sitúa una loca
     return new Response(JSON.stringify({count:2,data:rows,timed_out:null,total:2}),{headers:{'content-type':'application/json; charset=UTF-8'}});
   }) as typeof fetch;
   const jobs=await fetchCapgeminiOffers(checkedAt,resolveCity,fetchImpl);
-  assert.deepEqual(requested,[capgeminiListingUrl]);
+  assert.deepEqual(requested,['https://cg-jobstream-api.azurewebsites.net/api/job-search?country_code=es-es&page=1&size=5000']);
   assert.equal(jobs.length,2);
   assert.equal(jobs[0]?.id,'SUCCESSFACTORS-SUCCESSFACTORS-CAPGEMINI-1454810333');
   assert.equal(jobs[0]?.sourceUrl,'https://careers.capgemini.com/job/Madrid-Operation-Shift-Leader/1454810333/');
