@@ -8,6 +8,23 @@ export async function retryTransient<T>(operation:()=>Promise<T>):Promise<T> {
     return operation();
   }
 }
+
+/** Wait once for a provider's rate limit; never retry before its Retry-After deadline. */
+export async function retryRateLimited(operation:()=>Promise<Response>):Promise<Response> {
+  const response=await operation();
+  if(response.status!==429)return response;
+  const header=response.headers.get('retry-after');
+  const seconds=header===null?NaN:Number(header);
+  const date=header===null?NaN:Date.parse(header);
+  const delay=Number.isFinite(seconds)&&seconds>=0?seconds*1000:Number.isFinite(date)?Math.max(0,date-Date.now()):60_000;
+  await response.body?.cancel();
+  // Longer limits are left for the next scheduled window to avoid exhausting the workflow timeout.
+  if(delay>60_000)return response;
+  await new Promise(resolve=>setTimeout(resolve,delay));
+  const retried=await operation();
+  if(retried.status===429)await retried.body?.cancel();
+  return retried;
+}
 export async function fetchStatus(url:string,options:FetchOptions={}):Promise<number> {
   const address=new URL(url);
   if(address.protocol!=='https:'||address.username||address.password) throw new TypeError('URL HTTPS requerida');

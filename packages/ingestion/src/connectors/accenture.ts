@@ -1,6 +1,6 @@
 import type {PublicJob} from '../model.ts';
 import {dateInSpain,htmlToParagraphs} from '../normalize.ts';
-import {fetchJson} from '../http.ts';
+import {fetchJson,retryRateLimited} from '../http.ts';
 import type {CityResolver} from './bizneo.ts';
 
 const host='accenture.wd103.myworkdayjobs.com';
@@ -110,8 +110,8 @@ export function adaptAccentureDetail(offer:AccentureListedOffer,input:unknown,ch
 }
 
 async function postListing(payload:Record<string,unknown>,fetchImpl:typeof fetch):Promise<unknown> {
-  const response=await fetchImpl(endpoint,{method:'POST',headers:{accept:'application/json','content-type':'application/json'},
-    body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(40_000)});
+  const response=await retryRateLimited(()=>fetchImpl(endpoint,{method:'POST',headers:{accept:'application/json','content-type':'application/json'},
+    body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(40_000)}));
   if(!response.ok) throw new Error(`HTTP ${response.status}`);
   if(!response.headers.get('content-type')?.toLowerCase().includes('json')) throw new TypeError('Workday no devolvió JSON');
   const body=await response.text();
@@ -149,10 +149,11 @@ async function fetchAccentureSnapshot(checkedAt:string,resolveCity:CityResolver,
   if(found.size+unlinked.size!==expected) throw new TypeError('Paginación Accenture incompleta');
   const jobs:PublicJob[]=[];
   const offers=[...found.values()];
+  const rateLimitedFetch:typeof fetch=(input,init)=>retryRateLimited(()=>fetchImpl(input,init));
   for(let i=0;i<offers.length;i+=4){
     const batch=await Promise.all(offers.slice(i,i+4).map(async offer=>{
       const path=`/wday/cxs/accenture/AccentureCareers${offer.path}`;
-      return adaptAccentureDetail(offer,await fetchJson(`${base}${path}`,{fetchImpl,maxBytes:2_000_000}),checkedAt,resolveCity);
+      return adaptAccentureDetail(offer,await fetchJson(`${base}${path}`,{fetchImpl:rateLimitedFetch,maxBytes:2_000_000}),checkedAt,resolveCity);
     }));
     jobs.push(...batch.filter((job):job is PublicJob=>job!==null));
   }

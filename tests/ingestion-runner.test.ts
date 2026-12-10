@@ -254,7 +254,7 @@ test('runner informa un código seguro cuando Accenture responde con error HTTP'
   const ecyl=[{titulo:'Técnico/a',provincia:'SEGOVIA',fecha_publicacion:'2026-10-01',descripcion:'<p>Oferta real.</p>',localidad_asset0:'RIAZA',identificador:id,actualizacionmetadatos:'2026-10-28',enlace_al_contenido:`https://empleo.jcyl.es${path}`}];
   const fetchImpl=(async(input:string|URL|Request)=>{
    const host=new URL(input instanceof Request?input.url:String(input)).hostname;
-   if(host==='accenture.wd103.myworkdayjobs.com') return new Response('',{status:429});
+   if(host==='accenture.wd103.myworkdayjobs.com') return new Response('',{status:429,headers:{'retry-after':'0'}});
    if(host==='analisis.datosabiertos.jcyl.es') return new Response(JSON.stringify(ecyl),{headers:{'content-type':'application/json'}});
    if(host==='empleo.jcyl.es') return new Response(null,{status:200});
    throw new Error('host inesperado');

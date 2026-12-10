@@ -78,9 +78,20 @@ test('Workday reintenta una respuesta 429 transitoria antes de descartar la fuen
  let requests=0;
  const jobs=await fetchWorkdayOffers(santanderBoard,checkedAt,resolveCity,async()=>{
   requests++;
-  return requests===1?new Response('',{status:429}):new Response(JSON.stringify({total:1,jobPostings:[{title:'Analista',externalPath:'/job/Madrid/Analista_Req1635224',bulletFields:['Req1635224'],locationsText:'Madrid'}]}),{headers:{'content-type':'application/json'}});
+  return requests===1?new Response('',{status:429,headers:{'retry-after':'0'}}):new Response(JSON.stringify({total:1,jobPostings:[{title:'Analista',externalPath:'/job/Madrid/Analista_Req1635224',bulletFields:['Req1635224'],locationsText:'Madrid'}]}),{headers:{'content-type':'application/json'}});
  });
  assert.equal(requests,2);assert.equal(jobs.length,1);
+});
+
+test('Workday respeta Retry-After antes de repetir un 429',async()=>{
+ let requests=0;let first=0;let second=0;
+ const jobs=await fetchWorkdayOffers(santanderBoard,checkedAt,resolveCity,async()=>{
+  requests++;
+  if(requests===1){first=Date.now();return new Response('',{status:429,headers:{'retry-after':'1'}});}
+  second=Date.now();
+  return new Response(JSON.stringify({total:1,jobPostings:[{title:'Analista',externalPath:'/job/Madrid/Analista_Req1635224',bulletFields:['Req1635224'],locationsText:'Madrid'}]}),{headers:{'content-type':'application/json'}});
+ });
+ assert.equal(jobs.length,1);assert.equal(requests,2);assert.ok(second-first>=900);
 });
 
 test('runner actualiza las tres fuentes y conserva su primera detección',async()=>{

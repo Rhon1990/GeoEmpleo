@@ -1,6 +1,6 @@
 import type {PublicJob} from '../model.ts';
 import {dateInSpain} from '../normalize.ts';
-import {fetchHtml,fetchJson,retryTransient} from '../http.ts';
+import {fetchHtml,fetchJson,retryRateLimited,retryTransient} from '../http.ts';
 import type {CityResolver} from './bizneo.ts';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -96,11 +96,12 @@ export async function fetchWorkdayOffers(board:WorkdayBoard,checkedAt:string,res
  const found=new Map<string,ListedOffer>();let expected:number|null=null;
  for(let offset=0;offset<(expected??20);offset+=20){
   if(offset&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1000));
-  const response=await retryTransient(async()=>{
+  const response=await retryRateLimited(()=>retryTransient(async()=>{
    const result=await fetchImpl('https://'+board.host+'/wday/cxs/'+board.tenant+'/'+board.site+'/jobs',{method:'POST',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({appliedFacets:{[board.facetParameter]:[workdaySpainId]},limit:20,offset,searchText:''}),redirect:'error',signal:AbortSignal.timeout(40_000)});
-   if(!result.ok) throw new Error('HTTP '+result.status);
+   if(!result.ok&&result.status!==429) {await result.body?.cancel();throw new Error('HTTP '+result.status);}
    return result;
-  });
+  }));
+  if(!response.ok)throw new Error('HTTP '+response.status);
   if(!response.headers.get('content-type')?.includes('json')) throw new TypeError('Workday no devolvió JSON');
   const text=await response.text();if(text.length>8_000_000) throw new TypeError('Respuesta Workday demasiado grande');
   const data=record(JSON.parse(text));

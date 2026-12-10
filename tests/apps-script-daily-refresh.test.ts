@@ -193,32 +193,32 @@ function scheduledApp(instant:string,runs:Array<{created_at:string}> = [],proper
   }).then(app=>({app,dispatches:()=>dispatches,properties}));
 }
 
-test('external watchdog dispatches a missing temporary window automatically',async()=>{
-  const {app,dispatches}=await scheduledApp('2026-12-10T15:55:00Z'); // 16:55 Madrid
+test('external watchdog dispatches a missing first daily window automatically',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-11T00:55:00Z'); // 01:55 Madrid
   assert.equal(app.checkAndDispatch().status,'schedule-fallback');
   assert.equal(dispatches(),1);
 });
 
 test('external watchdog does not duplicate a GitHub scheduled run',async()=>{
-  const {app,dispatches}=await scheduledApp('2026-12-10T16:35:00Z',[{created_at:'2026-12-10T16:31:00Z'}]);
+  const {app,dispatches}=await scheduledApp('2026-12-11T02:45:00Z',[{created_at:'2026-12-11T02:40:00Z'}]);
   assert.equal(app.checkAndDispatch().status,'schedule-present');
   assert.equal(dispatches(),0);
 });
 
-test('each temporary window is independent of the preceding dispatch',async()=>{
-  const {app,dispatches}=await scheduledApp('2026-12-10T16:35:00Z',[{created_at:'2026-12-10T15:55:00Z'}]);
+test('each daily window is independent of the preceding dispatch',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-11T02:45:00Z',[{created_at:'2026-12-11T00:55:00Z'}]);
   assert.equal(app.checkAndDispatch().status,'schedule-fallback');
   assert.equal(dispatches(),1);
 });
 
 test('external watchdog dispatches a missing daily window',async()=>{
-  const {app,dispatches}=await scheduledApp('2026-12-11T00:45:00Z'); // 01:45 Madrid
+  const {app,dispatches}=await scheduledApp('2026-12-11T04:45:00Z'); // 05:45 Madrid
   assert.equal(app.checkAndDispatch().status,'schedule-fallback');
   assert.equal(dispatches(),1);
 });
 
 test('external watchdog records a fallback and does not repeat it',async()=>{
-  const {app,dispatches}=await scheduledApp('2026-12-10T15:55:00Z');
+  const {app,dispatches}=await scheduledApp('2026-12-11T00:55:00Z');
   assert.equal(app.checkAndDispatch().status,'schedule-fallback');
   assert.equal(app.checkAndDispatch().status,'schedule-fallback-recorded');
   assert.equal(dispatches(),1);

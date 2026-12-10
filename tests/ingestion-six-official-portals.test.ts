@@ -104,6 +104,42 @@ test('Accenture publica las ofertas enlazables aunque Workday incluya una fila s
   assert.deepEqual(jobs.map(job=>job.id),['ACCENTURE-R00346700']);
 });
 
+test('Accenture espera Retry-After y recupera un 429 transitorio',async()=>{
+  let requests=0;let first=0;let second=0;
+  const mock=async(url:string|URL|Request,init?:RequestInit)=>{
+    requests++;
+    if(requests===1){first=Date.now();return new Response('',{status:429,headers:{'retry-after':'1'}});}
+    if(requests===2)second=Date.now();
+    if(String(url).endsWith('/jobs')){
+      const body=JSON.parse(String(init?.body));
+      return new Response(JSON.stringify(body.appliedFacets.locationCountry
+        ?{total:1,jobPostings:[{title:'Consultor/a',externalPath:'/job/Madrid/Consultora_R00346700'}]}
+        :{facets:[{facetParameter:'locationMainGroup',values:[{facetParameter:'locationCountry',values:[{descriptor:'Spain',id:'es'}]}]}]}),{headers:{'content-type':'application/json'}});
+    }
+    return new Response(JSON.stringify({jobPostingInfo:{title:'Consultor/a',jobDescription:'<p>Oferta concreta.</p>',location:'Madrid',startDate:'2026-10-28',jobReqId:'R00346700',country:{descriptor:'Spain'},jobRequisitionLocation:{country:{alpha2Code:'ES'}},externalUrl:'https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Madrid/Consultora_R00346700',posted:true}}),{headers:{'content-type':'application/json'}});
+  };
+  const jobs=await fetchAccentureOffers(checkedAt,resolveCity,mock as typeof fetch);
+  assert.equal(jobs.length,1);assert.equal(requests,4);assert.ok(second-first>=900);
+});
+
+test('Accenture respeta Retry-After también al cargar una ficha',async()=>{
+  let detailCalls=0;let first=0;let second=0;
+  const mock=async(url:string|URL|Request,init?:RequestInit)=>{
+    if(String(url).endsWith('/jobs')){
+      const body=JSON.parse(String(init?.body));
+      return new Response(JSON.stringify(body.appliedFacets.locationCountry
+        ?{total:1,jobPostings:[{title:'Consultor/a',externalPath:'/job/Madrid/Consultora_R00346700'}]}
+        :{facets:[{facetParameter:'locationMainGroup',values:[{facetParameter:'locationCountry',values:[{descriptor:'Spain',id:'es'}]}]}]}),{headers:{'content-type':'application/json'}});
+    }
+    detailCalls++;
+    if(detailCalls===1){first=Date.now();return new Response('',{status:429,headers:{'retry-after':'1'}});}
+    second=Date.now();
+    return new Response(JSON.stringify({jobPostingInfo:{title:'Consultor/a',jobDescription:'<p>Oferta concreta.</p>',location:'Madrid',startDate:'2026-10-28',jobReqId:'R00346700',country:{descriptor:'Spain'},jobRequisitionLocation:{country:{alpha2Code:'ES'}},externalUrl:'https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Madrid/Consultora_R00346700',posted:true}}),{headers:{'content-type':'application/json'}});
+  };
+  const jobs=await fetchAccentureOffers(checkedAt,resolveCity,mock as typeof fetch);
+  assert.equal(jobs.length,1);assert.equal(detailCalls,2);assert.ok(second-first>=900);
+});
+
 test('Accenture pagina cuando Workday informa total cero después de la primera página',async()=>{
   const listing=(offset:number)=>({total:offset===0?21:0,jobPostings:Array.from({length:offset===0?20:1},(_,i)=>({title:`Puesto ${offset+i}`,externalPath:`/job/Madrid/Puesto-${offset+i}_${14800000+offset+i}`}))});
   const mock=async(url:string|URL|Request,init?:RequestInit)=>{
