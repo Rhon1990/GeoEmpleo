@@ -65,6 +65,22 @@ export function formatRunReportLines(report:RunReportSummary):string[] {
   ];
 }
 
+function sourceFailureReason(error:unknown):string {
+  if(!(error instanceof Error)) return 'source_fetch_or_validation_failed';
+  if(error.name==='WorkdayRateLimitError') return 'source_http_429';
+  const http=/^HTTP ([1-5]\d{2})$/.exec(error.message);
+  if(http) return `source_http_${http[1]}`;
+  if(error.name==='AbortError'||error.name==='TimeoutError') return 'source_timeout';
+  if(error.message==='fetch failed') return 'source_network_error';
+  if(error.message.startsWith('Captura vacía:')) return 'source_empty_snapshot';
+  if(error instanceof SyntaxError||[
+    'La fuente no devolvió JSON','La fuente no devolvió HTML',
+    'Respuesta sin cuerpo JSON','La respuesta supera el tamaño permitido','HTML demasiado grande',
+  ].includes(error.message)) return 'source_response_invalid';
+  if(error.message==='Geografía no disponible') return 'source_geography_unavailable';
+  return 'source_fetch_or_validation_failed';
+}
+
 function isImplementedSourceId(sourceId:string):sourceId is ImplementedSourceId {
   return (implementedSourceIds as readonly string[]).includes(sourceId);
 }
@@ -240,7 +256,7 @@ export async function runDaily(options:RunOptions) {
         successes+=1;
       } catch(error) {
         if(sourceId==='bizneo-burger-king') next=expireFailedSource(next,sourceId,checkedAt,3);
-        const reason=sourceId==='workday-accenture'?accentureFailureReason(error):'source_fetch_or_validation_failed';
+        const reason=sourceId==='workday-accenture'?accentureFailureReason(error):sourceFailureReason(error);
         sources.push({sourceId,status:'failed',received:0,mapped:0,reason});
       }
     }
