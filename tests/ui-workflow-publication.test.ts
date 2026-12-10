@@ -21,6 +21,11 @@ test('la publicación manual de interfaz conserva el catálogo vigente en ambos 
   assert.match(workflow,/cmp apps\/web-preview\/public\/data\/calls\.json var\/public-site\/data\/calls-full\.json/);
   assert.match(workflow,/channelId: live/);
   assert.match(workflow,/cmp -s var\/public-site\/index\.html/);
+  assert.match(workflow,/GEOEMPLEO_PRESERVE_STATUS: '1'/);
+  assert.match(workflow,/--status apps\/web-preview\/public\/data\/ingestion-status\.json/);
+  assert.match(workflow,/--status var\/public-site\/data\/ingestion-status\.json/);
+  assert.match(workflow,/--allow-missing/);
+  assert.match(workflow,/--matches-url "\$origin\/data\/ingestion-status\.json\?/);
 });
 
 test('el despliegue de interfaz no reemplaza la actualización diaria de futuras ofertas',async()=>{

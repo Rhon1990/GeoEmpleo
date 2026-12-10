@@ -8,6 +8,59 @@ import {fetchJson} from '../packages/ingestion/src/http.ts';
 import {formatRunReportLines,runDaily} from '../packages/ingestion/src/runner.ts';
 import {sourceRegistry} from '../packages/ingestion/src/registry.ts';
 
+test('runner informa causas seguras de fallo por fuente sin exponer errores remotos',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'geoempleo-failure-reasons-'));
+ try {
+  const catalogPath=join(dir,'calls.json'),placesPath=join(dir,'places.json'),reportPath=join(dir,'latest.json');
+  await writeFile(catalogPath,JSON.stringify({checkedAt:'2026-12-09T01:00:00.000Z',publishedAt:null,mode:'verified_snapshot',sourceConditions:'x',calls:[]}));
+  await writeFile(placesPath,JSON.stringify({places:[]}));
+  const timeout=new Error('credential=secret');timeout.name='TimeoutError';
+  const cases:[string,typeof fetch,string][]=[
+   ['rate limit',(async()=>new Response('',{status:429})) as typeof fetch,'source_http_429'],
+   ['forbidden',(async()=>new Response('',{status:403})) as typeof fetch,'source_http_403'],
+   ['timeout',(async()=>{throw timeout;}) as typeof fetch,'source_timeout'],
+   ['network',(async()=>{throw new Error('fetch failed');}) as typeof fetch,'source_network_error'],
+   ['invalid JSON',(async()=>new Response('{invalid',{headers:{'content-type':'application/json'}})) as typeof fetch,'source_response_invalid'],
+   ['empty snapshot',(async()=>new Response('[]',{headers:{'content-type':'application/json'}})) as typeof fetch,'source_empty_snapshot'],
+   ['unknown secret',(async()=>{throw new Error('credential=secret');}) as typeof fetch,'source_fetch_or_validation_failed'],
+  ];
+  for(const [name,fetchImpl,expectedReason] of cases) {
+   await assert.rejects(runDaily({catalogPath,placesPath,reportPath,sourceIds:['sef-murcia'],checkedAt:'2026-12-10T01:37:00.000Z',fetchImpl}),/Todas las fuentes/,name);
+   const raw=await readFile(reportPath,'utf8');
+   const report=JSON.parse(raw);
+   assert.equal(report.sources[0]?.reason,expectedReason,name);
+   assert.ok(!raw.includes('credential=secret'),name);
+  }
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
+test('runner clasifica formatos reales de error de los conectores',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'geoempleo-connector-reasons-'));
+ try {
+  const catalogPath=join(dir,'calls.json'),placesPath=join(dir,'places.json');
+  const nationalPlacesPath=join(dir,'spain-places.json.gz'),reportPath=join(dir,'latest.json');
+  await writeFile(catalogPath,JSON.stringify({checkedAt:'2026-12-09T01:00:00.000Z',publishedAt:null,mode:'verified_snapshot',sourceConditions:'x',calls:[]}));
+  await writeFile(placesPath,JSON.stringify({places:[]}));
+  await writeFile(nationalPlacesPath,gzipSync(JSON.stringify({retrievedAt:'2026-12-10',license:'test',places:[]})));
+  const cases:[string,string,typeof fetch,string][]=[
+   ['Adecco 429','adecco-oficial',(async()=>new Response('',{status:429})) as typeof fetch,'source_http_429'],
+   ['Adecco HTML','adecco-oficial',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
+   ['Workday HTML','workday-santander',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
+   ['TalentClue vacío','talentclue-mcdonalds',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_empty_snapshot'],
+   ['TalentClue 403','talentclue-mcdonalds',(async()=>new Response('',{status:403})) as typeof fetch,'source_http_403'],
+   ['TalentClue HTML inválido','talentclue-mcdonalds',(async()=>new Response('',{headers:{'content-type':'application/json'}})) as typeof fetch,'source_response_invalid'],
+   ['El Corte Inglés JSON inválido','elcorteingles-oficial',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
+   ['SuccessFactors vacío','successfactors-ey',(async()=>new Response('<html></html>',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_empty_snapshot'],
+   ['HTTP 503','sef-murcia',(async()=>new Response('',{status:503})) as typeof fetch,'source_http_503'],
+  ];
+  for(const [name,sourceId,fetchImpl,reason] of cases) {
+   await assert.rejects(runDaily({catalogPath,placesPath,nationalPlacesPath,reportPath,sourceIds:[sourceId],checkedAt:'2026-12-10T01:37:00.000Z',fetchImpl}),/Todas las fuentes/,name);
+   const report=JSON.parse(await readFile(reportPath,'utf8'));
+   assert.equal(report.sources[0]?.reason,reason,name);
+  }
+ } finally {await rm(dir,{recursive:true,force:true});}
+});
+
 test('runner publica Gi Group con enlace de ficha y sin punto no verificado',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'geoempleo-gigroup-'));
  try {

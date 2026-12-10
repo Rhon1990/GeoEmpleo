@@ -2,8 +2,8 @@ name: Actualizar ofertas de GeoEmpleo
 
 on:
   schedule:
-    # Captura diaria y respaldos; se omiten si el catálogo ya es de hoy.
-    - cron: '37 5,7,9 * * *'
+    # Captura completa y dos respaldos selectivos en hora de Madrid.
+    - cron: '37 1,3,5 * * *'
       timezone: Europe/Madrid
   workflow_dispatch:
 
@@ -37,6 +37,8 @@ jobs:
         if: steps.refresh.outputs.required == 'true'
         id: ingest
         shell: bash
+        env:
+          GEOEMPLEO_SOURCE_IDS: ${{ steps.refresh.outputs.source_ids }}
         run: |
           started_at="$(node -e 'process.stdout.write(new Date().toISOString())')"
           echo "started_at=$started_at" >> "$GITHUB_OUTPUT"
@@ -49,6 +51,10 @@ jobs:
             --catalog apps/web-preview/public/data/calls.json \
             --report var/ingestion/latest.json \
             --started-at "$started_at"
+          node tools/validate-ingestion-status.mjs \
+            --catalog apps/web-preview/public/data/calls.json \
+            --status apps/web-preview/public/data/ingestion-status.json \
+            --report var/ingestion/latest.json
 
       - name: Preparar sitio estático
         if: steps.refresh.outputs.required == 'true'
@@ -73,6 +79,10 @@ jobs:
           node tools/validate-daily-catalog.mjs \
             --catalog var/public-site/data/calls-full.json \
             --expected-checked-at "$(node -e "process.stdout.write(JSON.parse(require('fs').readFileSync('var/ingestion/latest.json','utf8')).checkedAt)")"
+          node tools/validate-ingestion-status.mjs \
+            --catalog var/public-site/data/calls-full.json \
+            --status var/public-site/data/ingestion-status.json \
+            --report var/ingestion/latest.json
           test -f var/public-site/index.html
           test ! -e var/public-site/publish.html
           test ! -e var/public-site/manage.html
@@ -98,7 +108,11 @@ jobs:
                 --expected-checked-at "$checked_at" \
                 && node tools/validate-daily-catalog.mjs \
                   --url "$origin/data/calls.json?checkedAt=$checked_at&attempt=$attempt" \
-                  --expected-checked-at "$checked_at"; then
+                  --expected-checked-at "$checked_at" \
+                && node tools/validate-ingestion-status.mjs \
+                  --catalog var/public-site/data/calls-full.json \
+                  --status var/public-site/data/ingestion-status.json \
+                  --matches-url "$origin/data/ingestion-status.json?checkedAt=$checked_at&attempt=$attempt"; then
                 break
               fi
               if [ "$attempt" -eq 6 ]; then
@@ -126,7 +140,7 @@ jobs:
           const report=JSON.parse(readFileSync('var/ingestion/latest.json','utf8'));
           appendFileSync(process.env.GITHUB_STEP_SUMMARY,`\nCaptura ${report.status}: ${report.published} ofertas; ${report.checkedAt}.\n`);
           for(const source of report.sources.filter(source=>source.status==='failed')) {
-            console.log(`::warning::Fuente sin actualizar: ${source.sourceId}. Se conserva su catálogo anterior.`);
-            appendFileSync(process.env.GITHUB_STEP_SUMMARY,`- Fuente sin actualizar: ${source.sourceId}.\n`);
+            console.log(`::warning::Fuente sin actualizar: ${source.sourceId} (${source.reason}). Se conserva su catálogo anterior.`);
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY,`- Fuente sin actualizar: ${source.sourceId} (${source.reason}).\n`);
           }
           NODE

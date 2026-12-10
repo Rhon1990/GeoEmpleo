@@ -12,6 +12,7 @@
       ]},
       {"source": "/data/calls.json", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
       {"source": "/data/calls-full.json", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
+      {"source": "/data/ingestion-status.json", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
       {"source": "/data/job-details/**", "headers": [{"key": "Cache-Control", "value": "no-cache"}]},
       {"source": "**/*.mjs", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]},
       {"source": "/", "headers": [{"key": "Cache-Control", "value": "public, max-age=0, must-revalidate"}]},

@@ -26,12 +26,23 @@ jobs:
         run: npm ci
 
       - name: Recuperar y contrastar el catálogo público vigente
+        env:
+          GEOEMPLEO_PRESERVE_STATUS: '1'
         run: |
           node tools/prepare-daily-refresh.mjs
+          node tools/validate-ingestion-status.mjs \
+            --catalog apps/web-preview/public/data/calls.json \
+            --status apps/web-preview/public/data/ingestion-status.json \
+            --allow-missing
           for origin in https://geoempleo360.com https://geoempleo-49978.web.app; do
             node tools/validate-daily-catalog.mjs \
               --catalog apps/web-preview/public/data/calls.json \
               --matches-url "$origin/data/calls-full.json?release=$GITHUB_RUN_ID"
+            node tools/validate-ingestion-status.mjs \
+              --catalog apps/web-preview/public/data/calls.json \
+              --status apps/web-preview/public/data/ingestion-status.json \
+              --matches-url "$origin/data/ingestion-status.json?release=$GITHUB_RUN_ID" \
+              --allow-missing
           done
 
       - name: Construir la web con el catálogo recuperado
@@ -56,10 +67,19 @@ jobs:
       - name: Bloquear cualquier cambio de ofertas antes de publicar
         run: |
           cmp apps/web-preview/public/data/calls.json var/public-site/data/calls-full.json
+          node tools/validate-ingestion-status.mjs \
+            --catalog var/public-site/data/calls-full.json \
+            --status var/public-site/data/ingestion-status.json \
+            --allow-missing
           for origin in https://geoempleo360.com https://geoempleo-49978.web.app; do
             node tools/validate-daily-catalog.mjs \
               --catalog var/public-site/data/calls-full.json \
               --matches-url "$origin/data/calls-full.json?release=$GITHUB_RUN_ID-predeploy"
+            node tools/validate-ingestion-status.mjs \
+              --catalog var/public-site/data/calls-full.json \
+              --status var/public-site/data/ingestion-status.json \
+              --matches-url "$origin/data/ingestion-status.json?release=$GITHUB_RUN_ID-predeploy" \
+              --allow-missing
           done
           test -f var/public-site/index.html
 
@@ -82,6 +102,11 @@ jobs:
                 && node tools/validate-daily-catalog.mjs \
                   --catalog var/public-site/data/calls.json \
                   --matches-url "$origin/data/calls.json?release=$GITHUB_RUN_ID-$attempt" \
+                && node tools/validate-ingestion-status.mjs \
+                  --catalog var/public-site/data/calls-full.json \
+                  --status var/public-site/data/ingestion-status.json \
+                  --matches-url "$origin/data/ingestion-status.json?release=$GITHUB_RUN_ID-$attempt" \
+                  --allow-missing \
                 && curl -fsSL "$origin/?release=$GITHUB_RUN_ID-$attempt" | cmp -s var/public-site/index.html -; then
                 break
               fi

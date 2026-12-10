@@ -2,7 +2,7 @@
 
 Este proyecto de Apps Script comprueba el catálogo público de GeoEmpleo360 sin
 depender de Codex ni de un ordenador encendido. El disparador ejecuta
-`checkAndDispatch` cada 15 minutos, pero la función solo actúa entre las 05:00 y
+`checkAndDispatch` cada 15 minutos, pero la función solo actúa entre las 07:00 y
 las 12:00 de `Europe/Madrid`.
 
 - Solicita los primeros 1024 bytes del catálogo mediante HTTP Range y lee su `checkedAt`; si es del día, no hace nada. Si el servidor entrega el archivo completo se valida como antes. La validación íntegra del catálogo ocurre en GitHub antes de publicar.
@@ -10,8 +10,14 @@ las 12:00 de `Europe/Madrid`.
   workflow `daily-offers.yml` de la rama `main`.
 - Un enfriamiento de 60 minutos evita ejecuciones repetidas mientras GitHub
   procesa y publica el catálogo.
-- Los horarios de GitHub Actions de las 05:37, 07:37 y 09:37 quedan como
-  respaldo; Apps Script es el vigilante externo principal.
+- GitHub Actions captura todas las fuentes a las 01:37 y reintenta solo las
+  pendientes a las 03:37 y 05:37 de Madrid. Apps Script queda como recuperación
+  de emergencia desde las 07:00 si ninguna ejecución consiguió publicar un
+  catálogo del día. Puede lanzar una cuarta ejecución excepcional.
+
+El vigilante comprueba la fecha del catálogo, no el estado de cada fuente. Si
+una captura parcial ya publicó hoy, los dos horarios selectivos de GitHub son
+los encargados de recuperar las fuentes que siguen pendientes.
 
 ## Configuración
 
@@ -31,9 +37,14 @@ crea exactamente uno nuevo cada 15 minutos. Para detener la vigilancia basta
 con eliminar ese disparador o revocar el token; no es necesario borrar el
 catálogo ni modificar Firebase Hosting.
 
+El proyecto de Apps Script es externo al repositorio: después de integrar este
+cambio hay que actualizar `Code.gs` en el proyecto operativo. El disparador
+existente puede seguir cada 15 minutos; el horario efectivo lo controla
+`windowStartHour` en el código publicado allí.
+
 ## Operación y coste
 
-La ventana produce unas 28 comprobaciones diarias como máximo. Apps Script usa
+La ventana produce unas 20 comprobaciones diarias como máximo. Apps Script usa
 sus cuotas gratuitas y esta arquitectura no activa Blaze, facturación de
 Google ni servicios de pago. Los runners estándar del repositorio público de
 GitHub se mantienen dentro del modelo gratuito aplicable; si el repositorio se

@@ -250,6 +250,8 @@ for(const includePublishLink of [true,false])test(`el despliegue estático publi
   await writeFile(join(source,'manage.html'),'No se debe publicar');
   await writeFile(join(source,'app.mjs'),'export {};');
   await writeFile(join(source,'data','calls.json'),JSON.stringify(catalog));
+  const ingestionStatus={checkedAt:catalog.checkedAt,pendingSourceIds:['sef-murcia']};
+  await writeFile(join(source,'data','ingestion-status.json'),JSON.stringify(ingestionStatus));
   const placesPath=join(root,'places.json.gz');
   await writeFile(placesPath,gzipSync(JSON.stringify({places})));
   const output=join(root,'hosting');
@@ -265,6 +267,7 @@ for(const includePublishLink of [true,false])test(`el despliegue estático publi
   const searchIndex=JSON.parse(await readFile(join(output,'data','calls.json'),'utf8'));
   assert.equal(searchIndex.calls[0].paragraphs,undefined);
   assert.deepEqual(JSON.parse(await readFile(join(output,'data','calls-full.json'),'utf8')),catalog);
+  assert.deepEqual(JSON.parse(await readFile(join(output,'data','ingestion-status.json'),'utf8')),ingestionStatus);
   const detailShard=JSON.parse(await readFile(join(output,'data','job-details','0.json'),'utf8'));
   assert.deepEqual(detailShard[0].paragraphs,['Texto original']);
   const staticFetch=createStaticDataFetch({fetchImpl:async(url:string|URL|Request)=>new Response(await readFile(join(output,String(url).slice(1))))});

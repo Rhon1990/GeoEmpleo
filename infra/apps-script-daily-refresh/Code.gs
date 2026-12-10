@@ -4,7 +4,7 @@ var GEOEMPLEO_CONFIG={
   tokenProperty:'GEOEMPLEO_GITHUB_TOKEN',
   lastDispatchProperty:'GEOEMPLEO_LAST_DISPATCH_AT',
   cooldownMs:60*60*1000,
-  windowStartHour:5,
+  windowStartHour:7,
   windowEndHour:12,
 };
 

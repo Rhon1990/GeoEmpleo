@@ -45,7 +45,8 @@ export function adaptTalentClueListing(html:string,checkedAt:string,resolve:Plac
 
 export async function fetchTalentClueListing(fetchImpl:typeof fetch=fetch):Promise<string> {
   const response=await fetchImpl(listingUrl,{headers:{accept:'text/html'},redirect:'error',signal:AbortSignal.timeout(40_000)});
-  if(!response.ok||!response.headers.get('content-type')?.toLowerCase().includes('html')) throw new Error('Listado TalentClue no disponible');
+  if(!response.ok) throw new Error(`HTTP ${response.status}`);
+  if(!response.headers.get('content-type')?.toLowerCase().includes('html')) throw new TypeError('La fuente no devolvió HTML');
   const html=await response.text();
   if(html.length>2_000_000) throw new TypeError('Listado TalentClue demasiado grande');
   return html;

@@ -8,3 +8,19 @@ test('la comprobación HTTPS reintenta mientras Firebase propaga el catálogo',a
   assert.match(workflow,/sleep 10/);
   assert.match(workflow,/if \[ "\$attempt" -eq 6 \]; then/);
 });
+
+test('la captura diaria reintenta solo fuentes pendientes y publica su estado junto al catálogo',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/daily-offers.yml',import.meta.url),'utf8');
+  assert.match(workflow,/cron: '37 1,3,5 \* \* \*'/);
+  assert.match(workflow,/timezone: Europe\/Madrid/);
+  assert.match(workflow,/GEOEMPLEO_SOURCE_IDS: \$\{\{ steps\.refresh\.outputs\.source_ids \}\}/);
+  const ingest=workflow.indexOf('npm run ingest:daily');
+  const validate=workflow.indexOf('node tools/validate-ingestion-status.mjs');
+  const build=workflow.indexOf('npm run build:web:static');
+  const deploy=workflow.indexOf('FirebaseExtended/action-hosting-deploy@v0');
+  assert.ok(ingest>=0&&ingest<validate&&validate<build&&build<deploy);
+  assert.match(workflow,/--status apps\/web-preview\/public\/data\/ingestion-status\.json[\s\S]*?--report var\/ingestion\/latest\.json/);
+  assert.match(workflow,/--status var\/public-site\/data\/ingestion-status\.json/);
+  assert.match(workflow,/--matches-url "\$origin\/data\/ingestion-status\.json\?/);
+  assert.match(workflow,/source\.reason/);
+});
