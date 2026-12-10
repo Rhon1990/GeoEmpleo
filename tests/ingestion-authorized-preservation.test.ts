@@ -20,7 +20,7 @@ test('una captura Crit fallida conserva sus ofertas previas y las demás fuentes
   await assert.rejects(()=>runDaily({catalogPath,placesPath,nationalPlacesPath,reportPath:join(dir,'latest.json'),sourceIds:['crit-oficial'],checkedAt:'2026-12-04T08:00:00Z',fetchImpl:(async()=>new Response('rate limited',{status:429})) as typeof fetch}),/Todas las fuentes/);
   const report=JSON.parse(await readFile(join(dir,'latest.json'),'utf8'));
   assert.equal(report.status,'failed');
-  assert.equal(report.sources[0]?.reason,'source_fetch_or_validation_failed');
+  assert.equal(report.sources[0]?.reason,'source_http_429');
   assert.deepEqual(JSON.parse(await readFile(catalogPath,'utf8')).calls,calls);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
