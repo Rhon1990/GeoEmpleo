@@ -2,8 +2,11 @@
 
 Este proyecto de Apps Script comprueba el catálogo público de GeoEmpleo360 sin
 depender de Codex ni de un ordenador encendido. El disparador ejecuta
-`checkAndDispatch` cada 15 minutos, pero la función solo actúa entre las 07:00 y
-las 12:00 de `Europe/Madrid`.
+`checkAndDispatch` cada 5 minutos. Comprueba las ventanas programadas de
+01:37, 03:37 y 05:37 de `Europe/Madrid` desde cinco minutos después de cada
+hora prevista. Si GitHub no ha creado una ejecución, la lanza por API. La
+recuperación del catálogo desactualizado sigue activa entre las 07:00 y las
+12:00.
 
 - Solicita los primeros 1024 bytes del catálogo mediante HTTP Range y lee su `checkedAt`; si es del día, no hace nada. Si el servidor entrega el archivo completo se valida como antes. La validación íntegra del catálogo ocurre en GitHub antes de publicar.
 - Si el catálogo está desactualizado, ejecuta por `workflow_dispatch` el
@@ -11,9 +14,11 @@ las 12:00 de `Europe/Madrid`.
 - Un enfriamiento de 60 minutos evita ejecuciones repetidas mientras GitHub
   procesa y publica el catálogo.
 - GitHub Actions captura todas las fuentes a las 01:37 y reintenta solo las
-  pendientes a las 03:37 y 05:37 de Madrid. Apps Script queda como recuperación
-  de emergencia desde las 07:00 si ninguna ejecución consiguió publicar un
-  catálogo del día. Puede lanzar una cuarta ejecución excepcional.
+  pendientes a las 03:37 y 05:37 de Madrid. Apps Script comprueba cada ventana
+  en GitHub y suple una ejecución omitida sin duplicar la que ya exista. Los
+  respaldos de ventana usan el mismo reintento selectivo que `schedule`.
+  Desde las 07:00 conserva la recuperación de emergencia si ninguna ejecución
+  consiguió publicar un catálogo del día.
 
 El vigilante comprueba la fecha del catálogo, no el estado de cada fuente. Si
 una captura parcial ya publicó hoy, los dos horarios selectivos de GitHub son
@@ -33,7 +38,7 @@ GitHub, crear otro con el mismo alcance mínimo y sustituir la propiedad del
 script.
 
 `installRecurringTrigger` elimina disparadores anteriores de la misma función y
-crea exactamente uno nuevo cada 15 minutos. Para detener la vigilancia basta
+crea exactamente uno nuevo cada 5 minutos. Para detener la vigilancia basta
 con eliminar ese disparador o revocar el token; no es necesario borrar el
 catálogo ni modificar Firebase Hosting.
 
@@ -44,7 +49,9 @@ existente puede seguir cada 15 minutos; el horario efectivo lo controla
 
 ## Operación y coste
 
-La ventana produce unas 20 comprobaciones diarias como máximo. Apps Script usa
+El disparador invoca la función unas 288 veces al día, pero solo consulta GitHub
+durante una ventana que requiera respaldo y solo consulta el catálogo durante
+la mañana. Apps Script usa
 sus cuotas gratuitas y esta arquitectura no activa Blaze, facturación de
 Google ni servicios de pago. Los runners estándar del repositorio público de
 GitHub se mantienen dentro del modelo gratuito aplicable; si el repositorio se

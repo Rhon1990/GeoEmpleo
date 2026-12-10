@@ -147,7 +147,7 @@ test('emergency window starts at 07:00 Madrid after the last scheduled run',asyn
   }
 });
 
-test('replaces duplicate recurring triggers with one 15 minute trigger',async()=>{
+test('replaces duplicate recurring triggers with one 5 minute trigger',async()=>{
   const deleted:unknown[]=[];
   const created:Array<{handler:string;minutes:number}>=[];
   const existing={getHandlerFunction:()=> 'checkAndDispatch'};
@@ -160,7 +160,7 @@ test('replaces duplicate recurring triggers with one 15 minute trigger',async()=
   });
   app.installRecurringTrigger();
   assert.deepEqual(deleted,[existing]);
-  assert.deepEqual(created,[{handler:'checkAndDispatch',minutes:15}]);
+  assert.deepEqual(created,[{handler:'checkAndDispatch',minutes:5}]);
 });
 
 test('creates a one-time test trigger two minutes in the future',async()=>{
@@ -172,4 +172,54 @@ test('creates a one-time test trigger two minutes in the future',async()=>{
   app.installOneTimeTestTrigger();
   assert.equal(scheduled.length,1);
   assert.ok(scheduled[0].getTime()>=before);
+});
+
+function scheduledApp(instant:string,runs:Array<{created_at:string}> = [],properties:Record<string,string>={}){
+  let dispatches=0;
+  const now=Date.parse(instant);
+  return loadAppsScript({
+    Date:class extends Date {static now(){return now;}},
+    Utilities:{formatDate:(date:Date,_zone:string,format:string)=>{
+      const options:Intl.DateTimeFormatOptions={timeZone:'Europe/Madrid',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'};
+      const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',options).formatToParts(date).map(part=>[part.type,part.value]));
+      return format==='H'?String(Number(parts.hour)):format==='yyyy-MM-dd'?`${parts.year}-${parts.month}-${parts.day}`:`${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+    }},
+    PropertiesService:{getScriptProperties:()=>({getProperty:(key:string)=>key==='GEOEMPLEO_GITHUB_TOKEN'?'test-token':properties[key]??null,setProperty:(key:string,value:string)=>{properties[key]=value;}})},
+    UrlFetchApp:{fetch:(url:string,options:{method?:string;payload?:string})=>{
+      if(url.includes('/runs?'))return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({workflow_runs:runs})};
+      if(url.includes('/dispatches')){dispatches++;assert.equal(JSON.parse(options.payload??'{}').inputs?.force_full,'false');return {getResponseCode:()=>204,getContentText:()=>''};}
+      return {getResponseCode:()=>206,getContentText:()=>'\u007b"checkedAt":"2026-12-09T01:00:00Z",'};
+    }},
+  }).then(app=>({app,dispatches:()=>dispatches,properties}));
+}
+
+test('external watchdog dispatches a missing temporary window automatically',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-10T15:55:00Z'); // 16:55 Madrid
+  assert.equal(app.checkAndDispatch().status,'schedule-fallback');
+  assert.equal(dispatches(),1);
+});
+
+test('external watchdog does not duplicate a GitHub scheduled run',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-10T16:35:00Z',[{created_at:'2026-12-10T16:31:00Z'}]);
+  assert.equal(app.checkAndDispatch().status,'schedule-present');
+  assert.equal(dispatches(),0);
+});
+
+test('each temporary window is independent of the preceding dispatch',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-10T16:35:00Z',[{created_at:'2026-12-10T15:55:00Z'}]);
+  assert.equal(app.checkAndDispatch().status,'schedule-fallback');
+  assert.equal(dispatches(),1);
+});
+
+test('external watchdog dispatches a missing daily window',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-11T00:45:00Z'); // 01:45 Madrid
+  assert.equal(app.checkAndDispatch().status,'schedule-fallback');
+  assert.equal(dispatches(),1);
+});
+
+test('external watchdog records a fallback and does not repeat it',async()=>{
+  const {app,dispatches}=await scheduledApp('2026-12-10T15:55:00Z');
+  assert.equal(app.checkAndDispatch().status,'schedule-fallback');
+  assert.equal(app.checkAndDispatch().status,'schedule-fallback-recorded');
+  assert.equal(dispatches(),1);
 });

@@ -24,3 +24,11 @@ test('la captura diaria reintenta solo fuentes pendientes y publica su estado ju
   assert.match(workflow,/--matches-url "\$origin\/data\/ingestion-status\.json\?/);
   assert.match(workflow,/source\.reason/);
 });
+
+test('el respaldo externo pide reintento selectivo y conserva la captura manual completa',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/daily-offers.yml',import.meta.url),'utf8');
+  const prepare=await readFile(new URL('../tools/prepare-daily-refresh.mjs',import.meta.url),'utf8');
+  assert.match(workflow,/force_full:/);
+  assert.match(workflow,/GEOEMPLEO_FORCE_FULL: \$\{\{ inputs\.force_full \}\}/);
+  assert.match(prepare,/process\.env\.GEOEMPLEO_FORCE_FULL!=='false'/);
+});

@@ -34,7 +34,7 @@ export async function prepareDailyRefresh({catalogPath,statusPath=join(dirname(c
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
-    const result=await prepareDailyRefresh({catalogPath:'apps/web-preview/public/data/calls.json',force:process.env.GITHUB_EVENT_NAME==='workflow_dispatch',preserveState:process.env.GEOEMPLEO_PRESERVE_STATUS==='1'});
+    const result=await prepareDailyRefresh({catalogPath:'apps/web-preview/public/data/calls.json',force:process.env.GITHUB_EVENT_NAME==='workflow_dispatch'&&process.env.GEOEMPLEO_FORCE_FULL!=='false',preserveState:process.env.GEOEMPLEO_PRESERVE_STATUS==='1'});
     if(process.env.GITHUB_OUTPUT)await appendFile(process.env.GITHUB_OUTPUT,`required=${result.required}\nsource_ids=${result.sourceIds===null?'':JSON.stringify(result.sourceIds)}\n`);
     const message=result.required?`Se actualizará desde el último catálogo público: ${result.offers} ofertas; ${result.checkedAt}.`:`El catálogo público ya está actualizado hoy: ${result.checkedAt}. Se omite la captura de respaldo.`;
     console.log(message);

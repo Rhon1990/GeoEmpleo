@@ -9,6 +9,12 @@ on:
     - cron: '30 16,17,18 10 12 *'
       timezone: Europe/Madrid
   workflow_dispatch:
+    inputs:
+      force_full:
+        description: Forzar captura completa en una ejecución manual
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -30,6 +36,8 @@ jobs:
 
       - name: Comprobar actualización y recuperar catálogo publicado
         id: refresh
+        env:
+          GEOEMPLEO_FORCE_FULL: ${{ inputs.force_full }}
         run: node tools/prepare-daily-refresh.mjs
 
       - name: Instalar dependencias fijadas
