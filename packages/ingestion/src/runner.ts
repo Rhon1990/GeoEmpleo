@@ -72,10 +72,12 @@ function sourceFailureReason(error:unknown):string {
   if(http) return Number(http[1])>=400?`source_http_${http[1]}`:'source_response_invalid';
   if(error.name==='AbortError'||error.name==='TimeoutError') return 'source_timeout';
   if(error.message==='fetch failed') return 'source_network_error';
-  if(error.message.startsWith('Captura vacía:')||error.message==='Listado TalentClue vacío') return 'source_empty_snapshot';
+  if(error.message.startsWith('Captura vacía:')||[
+    'Listado TalentClue vacío','Listado SuccessFactors vacío','Listado El Corte Inglés vacío',
+  ].includes(error.message)) return 'source_empty_snapshot';
   if(error instanceof SyntaxError||[
     'La fuente no devolvió JSON','La fuente no devolvió HTML',
-    'Workday no devolvió JSON',
+    'Workday no devolvió JSON','El Corte Inglés no devolvió JSON',
     'Respuesta sin cuerpo JSON','La respuesta supera el tamaño permitido','HTML demasiado grande',
   ].includes(error.message)) return 'source_response_invalid';
   if(error.message==='Geografía no disponible') return 'source_geography_unavailable';

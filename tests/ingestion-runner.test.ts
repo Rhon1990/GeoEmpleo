@@ -47,6 +47,10 @@ test('runner clasifica formatos reales de error de los conectores',async()=>{
    ['Adecco HTML','adecco-oficial',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
    ['Workday HTML','workday-santander',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
    ['TalentClue vacío','talentclue-mcdonalds',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_empty_snapshot'],
+   ['TalentClue 403','talentclue-mcdonalds',(async()=>new Response('',{status:403})) as typeof fetch,'source_http_403'],
+   ['TalentClue HTML inválido','talentclue-mcdonalds',(async()=>new Response('',{headers:{'content-type':'application/json'}})) as typeof fetch,'source_response_invalid'],
+   ['El Corte Inglés JSON inválido','elcorteingles-oficial',(async()=>new Response('',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_response_invalid'],
+   ['SuccessFactors vacío','successfactors-ey',(async()=>new Response('<html></html>',{headers:{'content-type':'text/html'}})) as typeof fetch,'source_empty_snapshot'],
    ['HTTP 503','sef-murcia',(async()=>new Response('',{status:503})) as typeof fetch,'source_http_503'],
   ];
   for(const [name,sourceId,fetchImpl,reason] of cases) {
