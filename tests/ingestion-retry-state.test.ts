@@ -4,7 +4,7 @@ import {nextIngestionStatus,parseIngestionStatus} from '../packages/ingestion/sr
 
 const checkedAt='2026-12-10T12:00:00.000Z';
 
-test('parse accepts a matching status with registered source IDs',()=>{
+test('parse accepts a matching status with valid source IDs',()=>{
   assert.deepEqual(parseIngestionStatus({checkedAt,pendingSourceIds:['sef-murcia']},checkedAt),{
     checkedAt,pendingSourceIds:['sef-murcia'],
   });
@@ -13,11 +13,18 @@ test('parse accepts a matching status with registered source IDs',()=>{
 test('parse rejects missing or mismatched checkedAt',()=>{
   assert.throws(()=>parseIngestionStatus({pendingSourceIds:[]},checkedAt));
   assert.throws(()=>parseIngestionStatus({checkedAt:'2026-12-09T12:00:00.000Z',pendingSourceIds:[]},checkedAt));
+  assert.throws(()=>parseIngestionStatus({checkedAt:'not-a-date',pendingSourceIds:[]},'not-a-date'));
 });
 
-test('parse rejects duplicate and unknown pending source IDs',()=>{
+test('parse rejects duplicate and malformed pending source IDs',()=>{
   assert.throws(()=>parseIngestionStatus({checkedAt,pendingSourceIds:['sef-murcia','sef-murcia']},checkedAt));
-  assert.throws(()=>parseIngestionStatus({checkedAt,pendingSourceIds:['unknown-source']},checkedAt));
+  assert.throws(()=>parseIngestionStatus({checkedAt,pendingSourceIds:['BAD_ID']},checkedAt));
+});
+
+test('parse accepts syntactically valid IDs even when the source is inactive',()=>{
+  assert.deepEqual(parseIngestionStatus({checkedAt,pendingSourceIds:['adzuna-es']},checkedAt),{
+    checkedAt,pendingSourceIds:['adzuna-es'],
+  });
 });
 
 test('full run starts pending state from current failures',()=>{
@@ -38,4 +45,21 @@ test('selective run removes successes and keeps failures and unattempted pending
 
 test('selective run requires previous state',()=>{
   assert.throws(()=>nextIngestionStatus({checkedAt,status:'success',published:0,sources:[]},null,true));
+});
+
+test('failed inactive source IDs remain pending',()=>{
+  assert.deepEqual(nextIngestionStatus({checkedAt,status:'partial',published:0,sources:[
+    {sourceId:'adzuna-es',status:'failed',received:0,mapped:0,reason:'safe'},
+  ]},null,false),{checkedAt,pendingSourceIds:['adzuna-es']});
+});
+
+test('next state rejects malformed IDs and statuses',()=>{
+  const invalidId={checkedAt,status:'partial' as const,published:0,sources:[
+    {sourceId:'BAD_ID',status:'failed' as const,received:0,mapped:0,reason:null},
+  ]};
+  const invalidStatus={checkedAt,status:'partial' as const,published:0,sources:[
+    {sourceId:'sef-murcia',status:'unknown' as 'failed',received:0,mapped:0,reason:null},
+  ]};
+  assert.throws(()=>nextIngestionStatus(invalidId,null,false));
+  assert.throws(()=>nextIngestionStatus(invalidStatus,null,false));
 });
