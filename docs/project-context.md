@@ -8,6 +8,8 @@ El cron de GitHub es de mejor esfuerzo: una ventana puede retrasarse u omitirse.
 
 Para respuestas Workday HTTP 429, Santander, Iberdrola y Accenture esperan `Retry-After` antes de una única repetición si la espera no supera un minuto; límites más largos quedan para la siguiente ventana programada y no agotan el tiempo del workflow. BP y Ferrovial ya respetaban `Retry-After`. Un 429 persistente mantiene la fuente pendiente; no se fuerza una publicación vacía ni se elude el límite del proveedor.
 
+Prueba temporal adicional del 10/12/2026: 19:45, 20:45 y 21:45 Europe/Madrid para reconsultar las fuentes pendientes con el código de rate limit publicado. Retirar el cron y `testDate`/`testWindows` del Apps Script operativo tras verificar las tres ventanas.
+
 ## Alineación del detalle de oferta — vista de prueba 09/12/2026
 
 El diálogo de una oferta reutiliza `.detail-body` para dar margen interior al contenido. Los estados de carga y error no usaban ese contenedor y mostraban el título, el mensaje y el enlace pegados al borde, aunque la cabecera y el detalle normal estaban alineados. `showDetail` ahora usa el mismo contenedor en los tres estados. Se comprobó visualmente el error simulado en escritorio y a 390 px de ancho, sin desbordamiento horizontal, y se abrió una ficha normal en la página local. La corrección aún no se ha publicado.

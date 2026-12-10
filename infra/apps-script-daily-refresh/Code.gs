@@ -9,6 +9,8 @@ var GEOEMPLEO_CONFIG={
   scheduleGraceMinutes:5,
   scheduleWindowMinutes:55,
   dailyWindows:['01:37','03:37','05:37'],
+  testDate:'2026-12-10',
+  testWindows:['19:45','20:45','21:45'],
 };
 
 function parseCatalogResponse(response,now){
@@ -63,7 +65,7 @@ function scheduledWindowAt(now){
   var day=madridDay(now);
   var time=madridDateTime(now).slice(11);
   var currentMinutes=Number(time.slice(0,2))*60+Number(time.slice(3));
-  var windows=GEOEMPLEO_CONFIG.dailyWindows;
+  var windows=GEOEMPLEO_CONFIG.dailyWindows.concat(day===GEOEMPLEO_CONFIG.testDate?GEOEMPLEO_CONFIG.testWindows:[]);
   for(var index=windows.length-1;index>=0;index--){
     var window=windows[index];
     var dueMinutes=Number(window.slice(0,2))*60+Number(window.slice(3));

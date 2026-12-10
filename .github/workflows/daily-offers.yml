@@ -5,6 +5,9 @@ on:
     # Captura completa y dos respaldos selectivos en hora de Madrid.
     - cron: '37 1,3,5 * * *'
       timezone: Europe/Madrid
+    # Prueba temporal del 10/12/2026; retirar tras verificar los tres intentos.
+    - cron: '45 19,20,21 10 12 *'
+      timezone: Europe/Madrid
   workflow_dispatch:
     inputs:
       force_full:
