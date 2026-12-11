@@ -44,7 +44,7 @@ export const successFactorsBoards: readonly SuccessFactorsBoard[] = [
     sourceId:'successfactors-deloitte',hostname:'empleo.es.deloitte.com',employer:'Deloitte',
     listingPath:'/search/?q=',paginationPath:'/tile-search-results/?q=',jobPathPattern,
     category:'tecnologia',categoryLabel:'Tecnología y consultoría',sourceLabel:'Deloitte · empleo oficial',
-    listingFormat:'tile',pageSize:25,maxPages:40,paginationOffsetParam:'startrow',retryTransientErrors:true,
+    listingFormat:'tile',pageSize:25,maxPages:40,paginationOffsetParam:'startrow',retryTransientErrors:true,skipVerifiedClosed:true,
     remoteFromDescription:false,
   },
   {

@@ -455,6 +455,21 @@ test('Deloitte conserva el municipio de oficina pese a su texto genérico de tel
   assert.deepEqual(job.location?.point,[-3.7038,40.4168]);
 });
 
+test('Deloitte omite una ficha confirmada como cubierta y conserva la vigente',async()=>{
+  const board=successFactorsBoards.find(item=>item.sourceId==='successfactors-deloitte');
+  assert.ok(board);
+  const tile=(id:string)=>`<li class="job-tile"><a class="jobTitle-link" href="/job/Madrid-Puesto/${id}/">Puesto ${id}</a><div class="section-field location"><div>Madrid, España</div></div></li>`;
+  const listing=`<span id="tile-search-results-label">Mostrando 1 a 2 de 2 puestos</span><ul>${tile('1')}${tile('2')}</ul>`;
+  const fetchImpl=(async(input:string|URL|Request)=>{
+    const url=new URL(input instanceof Request?input.url:input);
+    const html=url.pathname.endsWith('/1/')?'<div class="jobDisplayShell">Lo sentimos, esta posición ya está cubierta.</div>':
+      url.pathname.endsWith('/2/')?'<meta itemprop="datePosted" content="2026-11-04"><h1>Puesto 2</h1><span itemprop="description"><p>Oferta vigente.</p></span>':listing;
+    return new Response(html,{headers:{'content-type':'text/html'}});
+  }) as typeof fetch;
+  const jobs=await fetchSuccessFactorsOffers(board,'2026-11-04T13:00:00Z',()=>null,fetchImpl);
+  assert.deepEqual(jobs.map(job=>job.title),['Puesto 2']);
+});
+
 test('ILUNION contabiliza pero no atribuye a la marca fichas de Fundación ONCE',async()=>{
   const board:SuccessFactorsBoard={...successFactorsBoards.find(item=>item.sourceId==='successfactors-ilunion')!,pageSize:2};
   const tile=(href:string,title:string,index:number)=>`<li class="job-tile" data-row-index="${index}"><a class="jobTitle-link" href="${href}">${title}</a><div class="section-field city"><span>Población</span><div>Madrid</div></div></li>`;
