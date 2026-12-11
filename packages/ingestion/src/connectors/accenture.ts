@@ -7,6 +7,7 @@ const host='accenture.wd103.myworkdayjobs.com';
 const base=`https://${host}`;
 const endpoint=`${base}/wday/cxs/accenture/AccentureCareers/jobs`;
 export const accentureListingUrl='https://www.accenture.com/es-es/careers/jobsearch';
+const corporateEndpoint='https://www.accenture.com/api/accenture/elastic/findjobs';
 export interface AccentureListedOffer {readonly id:string;readonly title:string;readonly path:string}
 
 export function accentureFailureReason(error:unknown):string {
@@ -165,9 +166,61 @@ async function fetchAccentureSnapshot(checkedAt:string,resolveCity:CityResolver,
 }
 
 export async function fetchAccentureOffers(checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
+  if(fetchImpl===fetch) return fetchAccentureCorporateOffers(checkedAt,resolveCity);
   try {return await fetchAccentureSnapshot(checkedAt,resolveCity,fetchImpl);}
   catch(error){
     if(!(error instanceof TypeError)) throw error;
     return fetchAccentureSnapshot(checkedAt,resolveCity,fetchImpl);
   }
+}
+
+/** Use the listing endpoint called by Accenture's own Spanish job-search page. */
+export async function fetchAccentureCorporateOffers(checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
+  const pageSize=100;
+  const jobs:PublicJob[]=[];
+  const ids=new Set<string>();
+  let total:number|null=null;
+  for(let start=0;start<(total??1);start+=pageSize){
+    const form=new FormData();
+    for(const [key,value] of Object.entries({startIndex:String(start),maxResultSize:String(pageSize),jobKeyword:'',
+      jobCountry:'España',jobLanguage:'es',countrySite:'es-es',sortBy:'1',searchType:'vectorSearch',
+      enableQueryBoost:'true',minScore:'0.6',getFeedbackJudgmentEnabled:'true',useCleanEmbedding:'true',
+      score:'false',totalHits:'true',debugQuery:'false',jobFilters:'[]'})) form.append(key,value);
+    const post:typeof fetch=(input,init)=>fetchImpl(input,{...init,method:'POST',body:form});
+    const payload=record(await fetchJson(corporateEndpoint,{fetchImpl:post,maxBytes:8_000_000}));
+    const count=record(payload.totalHits).total;
+    if(!Number.isSafeInteger(count)||Number(count)<1||Number(count)>1000||!Array.isArray(payload.data)) throw new TypeError('Listado Accenture inválido');
+    if(total!==null&&total!==count) throw new TypeError('Listado Accenture cambió durante la captura');
+    total=Number(count);
+    if(payload.data.length!==Math.min(pageSize,total-start)) throw new TypeError('Paginación Accenture incompleta');
+    for(const item of payload.data){
+      const info=record(item);
+      const id=info.requisitionId;
+      if(typeof id!=='string'||!/^R?\d{5,}(?:-\d+)?$/i.test(id)||info.guid!==`${id}_es`||
+        typeof info.title!=='string'||!info.title.trim()||info.country!=='España'||typeof info.jobDescription!=='string'||
+        !Array.isArray(info.location)||!info.location.length||info.location.some(value=>typeof value!=='string'||!value.trim()))
+        throw new TypeError('Datos o país Accenture inválidos');
+      if(ids.has(id)) throw new TypeError('ID Accenture repetido');
+      ids.add(id);
+      if(typeof info.jobDetailUrl!=='string') throw new TypeError('URL Accenture inválida');
+      const url=new URL(info.jobDetailUrl.replace('{0}','es-es'));
+      if(url.protocol!=='https:'||url.hostname!=='www.accenture.com'||url.port||url.username||url.password||url.hash||
+        url.pathname!=='/es-es/careers/jobdetails'||url.searchParams.get('id')!==info.guid)
+        throw new TypeError('URL Accenture inválida');
+      const paragraphs=htmlToParagraphs(info.jobDescription);
+      if(!paragraphs.length) throw new TypeError('Detalle Accenture vacío');
+      const locations=info.location as string[];
+      const city=locations.join(', ');
+      const remote=info.remoteType==='Remote';
+      const resolved=locations.length===1&&!remote?resolveCity(locations[0]!.trim()):null;
+      jobs.push({kind:'job',sourceId:'workday-accenture',source:'Accenture · portal oficial',id:`ACCENTURE-${id}`,
+        title:info.title.trim(),employer:'Accenture',city,province:resolved?.province??'Sin verificar',
+        region:resolved?.region??'España',category:'tecnologia',categoryLabel:'Tecnología y consultoría',
+        regime:remote?'Remoto':'Oferta de empleo',places:null,paragraphs,sourceUrl:url.href,
+        publishedAt:dateInSpain(checkedAt),dateKind:'observed',checkedAt,closingDate:null,salary:null,
+        applicationRegistration:'external_required',selection:null,location:resolved?.location??null});
+    }
+  }
+  if(jobs.length!==total) throw new TypeError('Paginación Accenture incompleta');
+  return jobs;
 }
