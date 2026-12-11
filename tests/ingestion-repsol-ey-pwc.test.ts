@@ -49,7 +49,7 @@ test('runner incorpora las tres fuentes y conserva primera detección y otras em
   const catalog=JSON.parse(await readFile(catalogPath,'utf8'));
   assert.equal(catalog.calls.find((x:{sourceId:string})=>x.sourceId==='workday-repsol').publishedAt,'2026-11-18');
   assert.deepEqual(catalog.calls.find((x:{id:string})=>x.id==='OTHER'),other);
-  await assert.rejects(runDaily({...options,fetchImpl:async()=>new Response('',{status:429}),checkedAt:'2026-11-26T12:05:00Z'}),/Todas las fuentes/);
+  await assert.rejects(runDaily({...options,fetchImpl:async()=>new Response('',{status:429,headers:{'retry-after':'0'}}),checkedAt:'2026-11-26T12:05:00Z'}),/Todas las fuentes/);
   assert.equal(JSON.parse(await readFile(catalogPath,'utf8')).calls.length,4);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
@@ -83,11 +83,11 @@ test('Repsol exige captura completa y mantiene filtro España en cada página',a
  await assert.rejects(fetchRepsolOffers(checkedAt,resolveCity,fetchImpl),/incompleta/);
 });
 test('Repsol usa una instantánea de arranque solo ante HTTP 429 y antes de caducar',async()=>{
- const blocked:typeof fetch=async()=>new Response('',{status:429,headers:{'content-type':'text/html'}});
+ const blocked:typeof fetch=async()=>new Response('',{status:429,headers:{'content-type':'text/html','retry-after':'0'}});
  const jobs=await fetchRepsolOffers('2026-11-18T14:00:00Z',resolveCity,blocked);
  assert.equal(jobs.length,18);assert.ok(jobs.every(job=>job.sourceId==='workday-repsol'));
  assert.equal(jobs[0]?.checkedAt,'2026-11-18T13:02:28.612Z');
- await assert.rejects(fetchRepsolOffers('2026-11-26T12:00:00Z',resolveCity,blocked),/caducada/);
+ await assert.rejects(fetchRepsolOffers('2026-11-26T12:00:00Z',resolveCity,blocked),/HTTP 429/);
 });
 test('EY conserva ruta propia y país al reutilizar SuccessFactors; fuentes activas',()=>{
  const board=successFactorsBoards.find(x=>x.sourceId==='successfactors-ey')!;assert.ok(board);

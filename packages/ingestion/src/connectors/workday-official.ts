@@ -145,7 +145,7 @@ export async function fetchRepsolOffers(checkedAt:string,resolveCity:CityResolve
   if(Object.keys(snapshot).length!==3||typeof snapshot.observedAt!=='string'||typeof snapshot.expiresAt!=='string') throw new TypeError('Instantánea Repsol inválida');
   const observed=Date.parse(snapshot.observedAt),expires=Date.parse(snapshot.expiresAt),current=Date.parse(checkedAt);
   if(!Number.isFinite(observed)||!Number.isFinite(expires)||!Number.isFinite(current)||expires<=observed||expires-observed>14*86_400_000||current<observed) throw new TypeError('Instantánea Repsol inválida');
-  if(current>expires) throw new TypeError('Instantánea Repsol caducada');
+  if(current>expires) throw error;
   const listing=parseWorkdayListing(snapshot.listing);
   if(!listing.total||listing.offers.length!==listing.total) throw new TypeError('Instantánea Repsol incompleta');
   return listing.offers.map(offer=>adaptOfficialListing(offer,repsolBoard,snapshot.observedAt as string,resolveCity));
