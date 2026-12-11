@@ -1,0 +1,49 @@
+name: Diagnosticar acceso a fuentes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Comprobar conexiones públicas sin publicar datos
+        shell: bash
+        run: |
+          curl -sS --max-time 20 -o /dev/null -w 'tragsa curl status=%{http_code} connect=%{time_connect} total=%{time_total}\n' \
+            'https://www.tragsa.es/es/equipo-humano/unete-a-nuestro-equipo/ofertas-empleo-temporal/Paginas/ofertas-especificas.aspx' || true
+          curl -sS --max-time 20 -o /dev/null -w 'pwc curl status=%{http_code} connect=%{time_connect} total=%{time_total}\n' \
+            'https://www.pwc.es/es/carrera-profesional/student-job-search/results.html?wdcountry=ESP&wdjobsite=Global_Campus_Careers' || true
+          curl -sS --max-time 20 -o /dev/null -w 'lanbide curl status=%{http_code} connect=%{time_connect} total=%{time_total}\n' \
+            'https://apps.lanbide.euskadi.net/apps/OF_OFERTAS_ODE_JSON' || true
+          node --input-type=module <<'NODE'
+          import https from 'node:https';
+          const sources=[
+            ['tragsa','https://www.tragsa.es/es/equipo-humano/unete-a-nuestro-equipo/ofertas-empleo-temporal/Paginas/ofertas-especificas.aspx'],
+            ['pwc','https://www.pwc.es/es/carrera-profesional/student-job-search/results.html?wdcountry=ESP&wdjobsite=Global_Campus_Careers'],
+            ['lanbide','https://apps.lanbide.euskadi.net/apps/OF_OFERTAS_ODE_JSON'],
+          ];
+          for(const [name,url] of sources){
+            try {
+              const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(20_000)});
+              console.log(`${name} fetch status=${response.status} mitigated=${response.headers.get('cf-mitigated')??'-'}`);
+              await response.body?.cancel();
+            } catch(error){console.log(`${name} fetch error=${error.cause?.code??error.name}`);}
+            try {
+              await new Promise((resolve,reject)=>{
+                const request=https.request(url,{headers:{'user-agent':'GeoEmpleo/1.0 (+https://geoempleo360.com)'},signal:AbortSignal.timeout(20_000)},response=>{
+                  console.log(`${name} https status=${response.statusCode} mitigated=${response.headers['cf-mitigated']??'-'}`);
+                  response.resume();response.on('end',resolve);response.on('error',reject);
+                });
+                request.on('error',reject);request.end();
+              });
+            } catch(error){console.log(`${name} https error=${error.code??error.name}`);}
+          }
+          NODE
