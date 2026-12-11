@@ -157,6 +157,29 @@ test('Accenture pagina cuando Workday informa total cero después de la primera 
   assert.equal(new Set(jobs.map(job=>job.id)).size,21);
 });
 
+test('Accenture limita las fichas simultáneas para no concentrar peticiones',async()=>{
+  let active=0,maximum=0;
+  const mock=async(url:string|URL|Request,init?:RequestInit)=>{
+    const path=String(url);
+    if(path.endsWith('/jobs')){
+      const body=JSON.parse(String(init?.body));
+      const data=body.appliedFacets.locationCountry
+        ?{total:4,jobPostings:Array.from({length:4},(_,i)=>({title:`Puesto ${i}`,externalPath:`/job/Madrid/Puesto-${i}_${14800000+i}`}))}
+        :{facets:[{facetParameter:'locationMainGroup',values:[{facetParameter:'locationCountry',values:[{descriptor:'Spain',id:'es'}]}]}]};
+      return new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});
+    }
+    active++;maximum=Math.max(maximum,active);
+    await new Promise(resolve=>setTimeout(resolve,5));
+    active--;
+    const id=path.match(/_(\d+)$/)?.[1];
+    const title=`Puesto ${Number(id)-14800000}`;
+    return new Response(JSON.stringify({jobPostingInfo:{title,jobDescription:'<p>Oferta concreta.</p>',location:'Madrid',startDate:'2026-10-28',jobReqId:id,country:{descriptor:'Spain'},jobRequisitionLocation:{country:{alpha2Code:'ES'}},externalUrl:path.replace('/wday/cxs/accenture',''),posted:true}}),{headers:{'content-type':'application/json'}});
+  };
+  const jobs=await fetchAccentureOffers(checkedAt,resolveCity,mock as typeof fetch);
+  assert.equal(jobs.length,4);
+  assert.ok(maximum<=2,`Se observaron ${maximum} fichas simultáneas`);
+});
+
 test('Accenture repite una captura cuando Workday entrega una instantánea transitoria inválida',async()=>{
   let filteredAttempts=0;
   const mock=async(url:string|URL|Request,init?:RequestInit)=>{

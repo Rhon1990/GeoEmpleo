@@ -20,6 +20,15 @@ test('Andalucía never chooses an arbitrary point for multiple workplaces',()=>{
  const jobs=adaptAndaluciaOffers(wrap([{...raw,job_location:[...raw.job_location,{locality:'Sevilla',field_lugar_provincia:[{provinces:'Sevilla'}]}]}]),now,()=>{throw Error('No arbitrary point');});
  assert.equal(jobs.length,1);assert.equal(jobs[0]?.location,null);assert.match(jobs[0]!.city,/Tarifa.*Sevilla/);
 });
+test('Andalucía conserva una bolsa provincial sin municipio y sin punto inventado',()=>{
+ const provinces=['Almería','Cádiz','Córdoba','Granada','Huelva','Jaén','Málaga','Sevilla'];
+ const job={...raw,id:'681568',announcement_type:'Bolsa de trabajo',job_location:provinces.map(province=>({locality:null,field_lugar_provincia:[{provinces:province}]}))};
+ const jobs=adaptAndaluciaOffers(wrap([job]),now,()=>{throw Error('No hay municipio que resolver');});
+ assert.equal(jobs.length,1);
+ assert.equal(jobs[0]?.location,null);
+ assert.match(jobs[0]?.city??'',/localidad no indicada/i);
+ assert.match(jobs[0]?.province??'',/Almería.*Sevilla/);
+});
 test('Andalucía rejects malformed dates and provinces',()=>{
  for(const patch of [{deadline_application:'2026-02-30'},{job_location:[{locality:'Tarifa',field_lugar_provincia:[{provinces:'Madrid'}]}]}])assert.throws(()=>adaptAndaluciaOffers(wrap([{...raw,...patch}]),now,()=>null));
 });

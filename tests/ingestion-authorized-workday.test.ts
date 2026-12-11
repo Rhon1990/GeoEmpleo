@@ -82,6 +82,13 @@ test('HTTP 429 without Retry-After waits before one bounded retry and then fails
  await assert.rejects(()=>fetchBpOffers(checkedAt,cityResolver,async()=>{requests++;return new Response('',{status:429,headers:{'retry-after':'0'}});}),/HTTP 429/);
  assert.equal(requests,2);
 });
+test('Workday difiere un Retry-After mayor que su presupuesto sin repetir antes de tiempo',async()=>{
+ let requests=0;
+ await assert.rejects(()=>fetchBpOffers(checkedAt,cityResolver,async()=>{
+  requests++;return new Response('',{status:429,headers:{'retry-after':'600'}});
+ }),/HTTP 429/);
+ assert.equal(requests,1);
+});
 test('Workday resumes one 429 response after Retry-After before continuing pagination',async()=>{
  let requests=0;const offsets:number[]=[];
  const jobs=await fetchFerrovialOffers(checkedAt,cityResolver,async(_url,options)=>{

@@ -95,12 +95,12 @@ export function adaptOfficialListing(offer:ListedOffer,board:Board,checkedAt:str
 export async function fetchWorkdayOffers(board:WorkdayBoard,checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
  const found=new Map<string,ListedOffer>();let expected:number|null=null;
  for(let offset=0;offset<(expected??20);offset+=20){
-  if(offset&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1000));
+  if(offset&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,5_000));
   const response=await retryRateLimited(()=>retryTransient(async()=>{
    const result=await fetchImpl('https://'+board.host+'/wday/cxs/'+board.tenant+'/'+board.site+'/jobs',{method:'POST',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({appliedFacets:{[board.facetParameter]:[workdaySpainId]},limit:20,offset,searchText:''}),redirect:'error',signal:AbortSignal.timeout(40_000)});
    if(!result.ok&&result.status!==429) {await result.body?.cancel();throw new Error('HTTP '+result.status);}
    return result;
-  }));
+  }),{sourceId:board.sourceId,stage:'listing',offset});
   if(!response.ok)throw new Error('HTTP '+response.status);
   if(!response.headers.get('content-type')?.includes('json')) throw new TypeError('Workday no devolvió JSON');
   const text=await response.text();if(text.length>8_000_000) throw new TypeError('Respuesta Workday demasiado grande');

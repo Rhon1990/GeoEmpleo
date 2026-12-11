@@ -9,20 +9,35 @@ export async function retryTransient<T>(operation:()=>Promise<T>):Promise<T> {
   }
 }
 
+export function parseRetryAfterMs(value:string|null,now=Date.now()):number {
+  if(!value)return 60_000;
+  const seconds=Number(value);
+  if(Number.isFinite(seconds)&&seconds>=0)return seconds*1000;
+  const date=Date.parse(value);
+  return Number.isFinite(date)?Math.max(0,date-now):60_000;
+}
+
+interface RateLimitContext {sourceId:string;stage:string;offset?:number}
+function logRateLimit(context:RateLimitContext|undefined,delay:number,action:'retry'|'defer'):void {
+  if(context)console.warn(`rate_limit source=${context.sourceId} stage=${context.stage} offset=${context.offset??'n/a'} retry_after_ms=${delay} action=${action}`);
+}
+
 /** Wait once for a provider's rate limit; never retry before its Retry-After deadline. */
-export async function retryRateLimited(operation:()=>Promise<Response>):Promise<Response> {
+export async function retryRateLimited(operation:()=>Promise<Response>,context?:RateLimitContext):Promise<Response> {
   const response=await operation();
   if(response.status!==429)return response;
-  const header=response.headers.get('retry-after');
-  const seconds=header===null?NaN:Number(header);
-  const date=header===null?NaN:Date.parse(header);
-  const delay=Number.isFinite(seconds)&&seconds>=0?seconds*1000:Number.isFinite(date)?Math.max(0,date-Date.now()):60_000;
+  const delay=parseRetryAfterMs(response.headers.get('retry-after'));
   await response.body?.cancel();
+  logRateLimit(context,delay,delay>60_000?'defer':'retry');
   // Longer limits are left for the next scheduled window to avoid exhausting the workflow timeout.
   if(delay>60_000)return response;
   await new Promise(resolve=>setTimeout(resolve,delay));
   const retried=await operation();
-  if(retried.status===429)await retried.body?.cancel();
+  if(retried.status===429){
+    const nextDelay=parseRetryAfterMs(retried.headers.get('retry-after'));
+    await retried.body?.cancel();
+    logRateLimit(context,nextDelay,'defer');
+  }
   return retried;
 }
 export async function fetchStatus(url:string,options:FetchOptions={}):Promise<number> {

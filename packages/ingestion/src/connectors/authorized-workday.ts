@@ -1,6 +1,6 @@
 import type {PublicJob} from '../model.ts';
 import type {CityResolver} from './bizneo.ts';
-import {retryTransient} from '../http.ts';
+import {parseRetryAfterMs,retryTransient} from '../http.ts';
 import {adaptOfficialListing,parseWorkdayListing,workdaySpainId,type WorkdayBoard} from './workday-official.ts';
 import {approximateMunicipalNote} from './shared.ts';
 
@@ -9,18 +9,11 @@ export const ferrovialBoard:WorkdayBoard={sourceId:'ferrovial-oficial',host:'fer
 export const bpBoard:WorkdayBoard={sourceId:'bp-oficial',host:'bpinternational.wd3.myworkdayjobs.com',tenant:'bpinternational',site:'bpCareers',facetParameter:'locationCountry',listingUrl:'https://bpinternational.wd3.myworkdayjobs.com/bpCareers?locationCountry='+workdaySpainId,employer:'BP',category:'industria',categoryLabel:'Industria y producción',cityFromLocation:value=>value.replace(/^Spain\s*-\s*/i,'').replace(/,\s*Spain$/i,'').trim(),locationIsCity:value=>!/[\/;|]/.test(value)&&!/^ESP\b|\b(?:remote|remoto)\b/i.test(value)};
 const pageSize=20;
 const pageDelayMs=5_000;
-const fallbackRateLimitDelayMs=60_000;
 const maximumRateLimitDelayMs=300_000;
 
 class WorkdayRateLimitError extends Error {
  readonly delayMs:number;
  constructor(delayMs:number){super('Workday HTTP 429');this.name='WorkdayRateLimitError';this.delayMs=delayMs;}
-}
-function retryAfterMs(value:string|null,now=Date.now()):number {
- if(!value)return fallbackRateLimitDelayMs;
- const seconds=Number(value);
- const delay=Number.isFinite(seconds)&&seconds>=0?seconds*1000:Date.parse(value)-now;
- return Math.min(maximumRateLimitDelayMs,Math.max(0,Number.isFinite(delay)?delay:fallbackRateLimitDelayMs));
 }
 
 function record(value:unknown):Record<string,unknown> {
@@ -49,14 +42,19 @@ async function request(board:WorkdayBoard,offset:number,filtered:boolean,fetchIm
   try {
    return await retryTransient(async()=>{
     const response=await fetchImpl(`https://${board.host}/wday/cxs/${board.tenant}/${board.site}/jobs`,{method:'POST',headers:{accept:'application/json','content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(40_000),body:JSON.stringify({appliedFacets:filtered?{locationCountry:[workdaySpainId]}:{},limit:pageSize,offset,searchText:''})});
-    if(response.status===429){const delay=retryAfterMs(response.headers.get('retry-after'));await response.body?.cancel();throw new WorkdayRateLimitError(delay);}
+    if(response.status===429){
+     const delay=parseRetryAfterMs(response.headers.get('retry-after'));
+     await response.body?.cancel();
+     console.warn(`rate_limit source=${board.sourceId} stage=${filtered?'listing':'facets'} offset=${offset} retry_after_ms=${delay} action=${attempt>=1||delay>maximumRateLimitDelayMs?'defer':'retry'}`);
+     throw new WorkdayRateLimitError(delay);
+    }
     if(!response.ok){await response.body?.cancel();throw new Error(`HTTP ${response.status}`);}
     if(!response.headers.get('content-type')?.toLowerCase().includes('json')) throw new TypeError('Workday no devolvió JSON');
     const raw=await response.text();if(raw.length>8_000_000) throw new TypeError('Respuesta Workday demasiado grande');
     return record(JSON.parse(raw));
    });
   } catch(error) {
-   if(!(error instanceof WorkdayRateLimitError)||attempt>=1) throw error;
+   if(!(error instanceof WorkdayRateLimitError)||attempt>=1||error.delayMs>maximumRateLimitDelayMs) throw error;
    await new Promise(resolve=>setTimeout(resolve,error.delayMs));
   }
  }

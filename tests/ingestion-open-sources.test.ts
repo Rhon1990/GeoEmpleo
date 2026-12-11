@@ -199,6 +199,20 @@ test('ECYL admite el extremo occidental publicado de Valladolid', () => {
   assert.equal(adaptCylOffers([edge], checkedAt, () => null).length, 1);
 });
 
+test('ECYL admite la coordenada oficial de Mayorga en el norte de Valladolid', () => {
+  const mayorga = cylOffer('1285701902342', {
+    provincia: 'Valladolid',
+    localidad_asset0: 'Mayorga',
+    geografico: { lon: -5.265741, lat: 42.164665 },
+  });
+  const jobs = adaptCylOffers([mayorga], checkedAt, () => ({
+    ...location, point: [-5.26304, 42.16687],
+  }));
+
+  assert.equal(jobs.length, 1);
+  assert.deepEqual(jobs[0]?.location?.point, [-5.265741, 42.164665]);
+});
+
 test('ECYL filtra historial anterior a 30 días y ofertas futuras', () => {
   const jobs = adaptCylOffers([
     cylRaw,

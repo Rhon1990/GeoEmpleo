@@ -9,7 +9,7 @@ import {approximateMunicipalNote} from './shared.ts';
 export const synergieListingUrl='https://www.synergie.es/busco-trabajo/';
 interface SynergieOffer {
   id:number;title:string;city:string;province:string|null;description:string;requirements:string;
-  publishedAt:string;closingDate:string|null;places:number|null;status:number;sourceUrl:string;
+  publishedAt:string;closingDate:string|null;places:number|null;status:number;sourceUrl:string;listingOnly:boolean;
 }
 
 function decodeAstro(value:unknown):unknown {
@@ -41,19 +41,26 @@ export function parseSynergieListing(html:string):SynergieOffer[] {
   return parsed.offers.map(value=>{
     if(!value||typeof value!=='object'||Array.isArray(value)) throw new TypeError('Oferta Synergie inválida');
     const row=value as Record<string,unknown>;
+    const listingOnly=typeof row.path==='string';
     const id=Number(row.id);
     const title=typeof row.title==='string'?row.title.trim():'';
-    const city=typeof row.city==='string'?row.city.trim():'';
+    const location=listingOnly&&typeof row.location==='string'?row.location.split(',').map(part=>part.trim()).filter(Boolean):[];
+    if(listingOnly&&(location.length!==3||location[2]!=='España')) throw new TypeError('Ubicación Synergie no autorizada');
+    const city=listingOnly?location[0]??'':typeof row.city==='string'?row.city.trim():'';
     const provinceRow=row.posting_province_id as {NOMBRE_PROV?:unknown}|null;
-    const province=typeof provinceRow?.NOMBRE_PROV==='string'?canonicalSpanishProvince(provinceRow.NOMBRE_PROV)?.name??null:null;
-    const publishedAt=typeof row.date_init==='string'?row.date_init:'';
-    const closingDate=typeof row.date_end==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date_end)?row.date_end:null;
+    const provinceName=listingOnly?location[1]:provinceRow?.NOMBRE_PROV;
+    const province=typeof provinceName==='string'?canonicalSpanishProvince(provinceName==='Coruña'?'A Coruña':provinceName)?.name??null:null;
+    const createdAt=listingOnly?row.createdAt:row.date_init;
+    const publishedAt=typeof createdAt==='string'&&listingOnly?createdAt.slice(0,10):typeof createdAt==='string'?createdAt:'';
+    const closingDate=!listingOnly&&typeof row.date_end==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.date_end)?row.date_end:null;
     if(!Number.isSafeInteger(id)||id<1||ids.has(id)||!title||!city||!/^\d{4}-\d{2}-\d{2}$/.test(publishedAt))
       throw new TypeError('Oferta Synergie incompleta o duplicada');
+    if(listingOnly&&(typeof createdAt!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(createdAt)||!Number.isFinite(Date.parse(createdAt))))
+      throw new TypeError('Fecha Synergie inválida');
     ids.add(id);
     return {id,title,city,province,description:String(row.description??''),requirements:String(row.requirements??''),
-      publishedAt,closingDate,places:Number.isSafeInteger(row.number_vacancies)&&Number(row.number_vacancies)>0?Number(row.number_vacancies):null,
-      status:Number(row.status),sourceUrl:sourceUrl(row.url)};
+      publishedAt,closingDate,places:Number.isSafeInteger(listingOnly?row.vacancies:row.number_vacancies)&&Number(listingOnly?row.vacancies:row.number_vacancies)>0?Number(listingOnly?row.vacancies:row.number_vacancies):null,
+      status:listingOnly?1:Number(row.status),sourceUrl:sourceUrl(listingOnly?row.path:row.url),listingOnly};
   });
 }
 
@@ -67,7 +74,10 @@ export async function fetchSynergieOffers(checkedAt:string,resolveCity:CityResol
       /^(?:deja tu cv|autocandidatura)\b/i.test(offer.title)) continue;
     const key=`${offer.sourceUrl}\u0000${offer.city}`;
     if(seen.has(key))continue;
-    const paragraphs=htmlToParagraphs(`${offer.description}<br>${offer.requirements}`);
+    const paragraphs=offer.listingOnly?
+      [`Oferta publicada por Synergie para ${offer.city}${offer.province?` (${offer.province})`:''}.`,
+        'Consulta las funciones, requisitos y vigencia en la ficha original.']:
+      htmlToParagraphs(`${offer.description}<br>${offer.requirements}`);
     if(!paragraphs.length)continue;
     seen.add(key);
     const resolved=offer.province?resolveCity(offer.city,offer.province):null;

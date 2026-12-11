@@ -25,7 +25,7 @@ const provinceCentreBounds: Readonly<Record<string, CoordinateBounds>> = Object.
   Salamanca: { west: -7, south: 40.2, east: -5, north: 41.4 },
   Segovia: { west: -4.8, south: 40.5, east: -3.2, north: 41.6 },
   Soria: { west: -3.7, south: 41, east: -1.7, north: 42.3 },
-  Valladolid: { west: -5.35, south: 41, east: -3.8, north: 42.1 },
+  Valladolid: { west: -5.35, south: 41, east: -3.8, north: 42.3 },
   Zamora: { west: -6.9, south: 41.1, east: -4.8, north: 42.4 },
 });
 
