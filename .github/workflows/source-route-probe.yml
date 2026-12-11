@@ -1,0 +1,19 @@
+name: Comprobar ruta de Tragsa
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Comprobar acceso de solo lectura por IPv4 e IPv6
+        shell: bash
+        run: |
+          set +e
+          url='https://www.tragsa.es/es/equipo-humano/unete-a-nuestro-equipo/ofertas-empleo-temporal/Paginas/ofertas-especificas.aspx'
+          for family in 4 6; do
+            echo "IPv${family}:"
+            curl "-${family}" --silent --show-error --location --connect-timeout 8 --max-time 12 \
+              --output /dev/null --write-out 'http=%{http_code} remote_ip=%{remote_ip} total=%{time_total}\n' "$url"
+            echo "curl_exit=$?"
+          done
