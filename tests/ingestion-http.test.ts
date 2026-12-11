@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test,{mock} from 'node:test';
 import assert from 'node:assert/strict';
 import {fetchHtml,fetchHtmlProbe,fetchStatus,parseRetryAfterMs,retryRateLimited} from '../packages/ingestion/src/http.ts';
 
@@ -32,6 +32,22 @@ test('el segundo 429 registra el nuevo plazo antes de aplazar la fuente',async()
   assert.equal(requests,2);
   assert.match(warnings.at(-1)??'',/180000.*defer/);
  } finally {console.warn=original;}
+});
+
+test('un desafío Cloudflare 429 sin Retry-After no consume un reintento de un minuto',async()=>{
+ let requests=0;const warnings:string[]=[];const original=console.warn;
+ console.warn=(...args:unknown[])=>{warnings.push(args.join(' '));};
+ mock.timers.enable({apis:['setTimeout']});
+ try {
+  const pending=retryRateLimited(async()=>{requests++;return new Response('',{status:429,headers:{'cf-mitigated':'challenge','content-type':'text/html'}});},
+   {sourceId:'workday-accenture',stage:'facets',offset:0});
+  await Promise.resolve();await Promise.resolve();
+  mock.timers.tick(60_000);
+  const result=await pending;
+  assert.equal(result.status,429);
+  assert.equal(requests,1);
+  assert.match(warnings.join(' '),/access_challenge source=workday-accenture stage=facets offset=0/);
+ } finally {mock.timers.reset();console.warn=original;}
 });
 
 test('fetchStatus devuelve el estado y cancela el cuerpo sin descargar la página',async()=>{

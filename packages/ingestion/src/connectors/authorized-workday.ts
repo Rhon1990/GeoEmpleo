@@ -3,6 +3,7 @@ import type {CityResolver} from './bizneo.ts';
 import {parseRetryAfterMs,retryTransient} from '../http.ts';
 import {adaptOfficialListing,parseWorkdayListing,workdaySpainId,type WorkdayBoard} from './workday-official.ts';
 import {approximateMunicipalNote} from './shared.ts';
+import {fetchWorkdayTransport} from '../workday-transport.ts';
 
 // Both tenants are linked by the employers' corporate careers pages. Only factual list metadata is retained.
 export const ferrovialBoard:WorkdayBoard={sourceId:'ferrovial-oficial',host:'ferrovial.wd3.myworkdayjobs.com',tenant:'ferrovial',site:'Ferrovial_Career_Site',facetParameter:'locationCountry',listingUrl:'https://ferrovial.wd3.myworkdayjobs.com/es/Ferrovial_Career_Site?locationCountry='+workdaySpainId,sourcePrefix:'/es',employer:'Ferrovial',category:'construccion',categoryLabel:'Construcción e infraestructuras',cityFromLocation:value=>value,locationIsCity:value=>!/[\/;|]/.test(value)&&!/^ESP\b|\b(?:remote|remoto)\b/i.test(value)};
@@ -67,11 +68,12 @@ async function verifyEmptySpain(board:WorkdayBoard,fetchImpl:typeof fetch):Promi
  if(countries.some(country=>country.id===workdaySpainId)) throw new TypeError('Total España cambió durante la captura');
 }
 async function fetchAuthorizedOffers(board:WorkdayBoard,checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch):Promise<PublicJob[]> {
+ const client=fetchImpl===fetch?fetchWorkdayTransport:fetchImpl;
  const offers=new Map<string,ReturnType<typeof parseWorkdayListing>['offers'][number]>();
  let expected:number|null=null;
  for(let offset=0;offset<(expected??pageSize);offset+=pageSize){
   if(offset&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,pageDelayMs));
-  const data=await request(board,offset,true,fetchImpl);
+  const data=await request(board,offset,true,client);
   if(!Array.isArray(data.jobPostings)) throw new TypeError('Ofertas Workday ausentes');
   // Ferrovial's bullets contain organization labels; the canonical path carries the requisition ID.
   const rows=data.jobPostings.map(value=>{
@@ -86,7 +88,7 @@ async function fetchAuthorizedOffers(board:WorkdayBoard,checkedAt:string,resolve
    if(spanishCount(data,expected===0)!==expected) throw new TypeError('Filtro España no coincide con el total');
    if(expected===0){
     if(page.offers.length) throw new TypeError('Cero España con ofertas inesperadas');
-    await verifyEmptySpain(board,fetchImpl);
+    await verifyEmptySpain(board,client);
     return [];
    }
   } else if(page.total!==0&&page.total!==expected) throw new TypeError('Total Workday cambió durante la captura');

@@ -4,6 +4,7 @@ import {fetchHtml,fetchJson,retryRateLimited,retryTransient} from '../http.ts';
 import type {CityResolver} from './bizneo.ts';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {fetchWorkdayTransport} from '../workday-transport.ts';
 
 export const workdaySpainId='bd34c524a6a04ae6915f5d96fa086199';
 export const repsolListingUrl='https://repsol.wd3.myworkdayjobs.com/es/Repsol?Country='+workdaySpainId;
@@ -93,11 +94,12 @@ export function adaptOfficialListing(offer:ListedOffer,board:Board,checkedAt:str
   sourceUrl,publishedAt:offer.date??dateInSpain(checkedAt),...(offer.date?{}:{dateKind:'observed' as const}),checkedAt,closingDate:null,salary:null,applicationRegistration:'external_required',selection:null,location:resolved?.location??null};
 }
 export async function fetchWorkdayOffers(board:WorkdayBoard,checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
+ const client=fetchImpl===fetch?fetchWorkdayTransport:fetchImpl;
  const found=new Map<string,ListedOffer>();let expected:number|null=null;
  for(let offset=0;offset<(expected??20);offset+=20){
   if(offset&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,5_000));
   const response=await retryRateLimited(()=>retryTransient(async()=>{
-   const result=await fetchImpl('https://'+board.host+'/wday/cxs/'+board.tenant+'/'+board.site+'/jobs',{method:'POST',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({appliedFacets:{[board.facetParameter]:[workdaySpainId]},limit:20,offset,searchText:''}),redirect:'error',signal:AbortSignal.timeout(40_000)});
+   const result=await client('https://'+board.host+'/wday/cxs/'+board.tenant+'/'+board.site+'/jobs',{method:'POST',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({appliedFacets:{[board.facetParameter]:[workdaySpainId]},limit:20,offset,searchText:''}),redirect:'error',signal:AbortSignal.timeout(40_000)});
    if(!result.ok&&result.status!==429) {await result.body?.cancel();throw new Error('HTTP '+result.status);}
    return result;
   }),{sourceId:board.sourceId,stage:'listing',offset});
@@ -127,7 +129,7 @@ export async function fetchWorkdayOffers(board:WorkdayBoard,checkedAt:string,res
   let locations:string[];
   try {
    const detailUrl='https://'+board.host+'/wday/cxs/'+board.tenant+'/'+board.site+offer.path;
-   locations=parseWorkdayLocations(await retryTransient(()=>fetchJson(detailUrl,{fetchImpl})),board,offer);
+   locations=parseWorkdayLocations(await retryTransient(()=>fetchJson(detailUrl,{fetchImpl:client})),board,offer);
   } catch {jobs.push(adaptOfficialListing(offer,board,checkedAt,resolveCity));continue;}
   for(const location of locations) {
    const job=adaptOfficialListing({...offer,city:location,multiple:false},board,checkedAt,resolveCity);

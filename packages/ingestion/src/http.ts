@@ -26,6 +26,11 @@ function logRateLimit(context:RateLimitContext|undefined,delay:number,action:'re
 export async function retryRateLimited(operation:()=>Promise<Response>,context?:RateLimitContext):Promise<Response> {
   const response=await operation();
   if(response.status!==429)return response;
+  if(response.headers.get('cf-mitigated')?.toLowerCase()==='challenge'&&!response.headers.has('retry-after')){
+    await response.body?.cancel();
+    if(context)console.warn(`access_challenge source=${context.sourceId} stage=${context.stage} offset=${context.offset??'n/a'}`);
+    return response;
+  }
   const delay=parseRetryAfterMs(response.headers.get('retry-after'));
   await response.body?.cancel();
   logRateLimit(context,delay,delay>60_000?'defer':'retry');
