@@ -84,6 +84,14 @@ function sourceFailureReason(error:unknown):string {
   return 'source_fetch_or_validation_failed';
 }
 
+function logNetworkFailure(sourceId:string,error:unknown):void {
+  if(!(error instanceof Error)||error.message!=='fetch failed') return;
+  const cause=error.cause;
+  const code=typeof cause==='object'&&cause!==null&&'code' in cause?cause.code:null;
+  const safeCode=typeof code==='string'&&/^[A-Z][A-Z0-9_]{2,40}$/.test(code)?code:'UNKNOWN';
+  console.warn(`source_network_failure source=${sourceId} cause=${safeCode}`);
+}
+
 function isImplementedSourceId(sourceId:string):sourceId is ImplementedSourceId {
   return (implementedSourceIds as readonly string[]).includes(sourceId);
 }
@@ -259,6 +267,7 @@ export async function runDaily(options:RunOptions) {
         successes+=1;
       } catch(error) {
         if(sourceId==='bizneo-burger-king') next=expireFailedSource(next,sourceId,checkedAt,3);
+        logNetworkFailure(sourceId,error);
         const reason=sourceId==='workday-accenture'?accentureFailureReason(error):sourceFailureReason(error);
         sources.push({sourceId,status:'failed',received:0,mapped:0,reason});
       }

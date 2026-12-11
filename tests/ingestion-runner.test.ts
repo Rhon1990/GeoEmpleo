@@ -15,21 +15,29 @@ test('runner informa causas seguras de fallo por fuente sin exponer errores remo
   await writeFile(catalogPath,JSON.stringify({checkedAt:'2026-12-09T01:00:00.000Z',publishedAt:null,mode:'verified_snapshot',sourceConditions:'x',calls:[]}));
   await writeFile(placesPath,JSON.stringify({places:[]}));
   const timeout=new Error('credential=secret');timeout.name='TimeoutError';
+  const network=new Error('fetch failed',{cause:Object.assign(new Error('credential=secret'),{code:'UND_ERR_SOCKET'})});
   const cases:[string,typeof fetch,string][]=[
    ['rate limit',(async()=>new Response('',{status:429})) as typeof fetch,'source_http_429'],
    ['forbidden',(async()=>new Response('',{status:403})) as typeof fetch,'source_http_403'],
    ['timeout',(async()=>{throw timeout;}) as typeof fetch,'source_timeout'],
-   ['network',(async()=>{throw new Error('fetch failed');}) as typeof fetch,'source_network_error'],
+   ['network',(async()=>{throw network;}) as typeof fetch,'source_network_error'],
    ['invalid JSON',(async()=>new Response('{invalid',{headers:{'content-type':'application/json'}})) as typeof fetch,'source_response_invalid'],
    ['empty snapshot',(async()=>new Response('[]',{headers:{'content-type':'application/json'}})) as typeof fetch,'source_empty_snapshot'],
    ['unknown secret',(async()=>{throw new Error('credential=secret');}) as typeof fetch,'source_fetch_or_validation_failed'],
   ];
   for(const [name,fetchImpl,expectedReason] of cases) {
-   await assert.rejects(runDaily({catalogPath,placesPath,reportPath,sourceIds:['sef-murcia'],checkedAt:'2026-12-10T01:37:00.000Z',fetchImpl}),/Todas las fuentes/,name);
+   const warnings:string[]=[];const originalWarn=console.warn;
+   console.warn=(...args:unknown[])=>{warnings.push(args.join(' '));};
+   try {await assert.rejects(runDaily({catalogPath,placesPath,reportPath,sourceIds:['sef-murcia'],checkedAt:'2026-12-10T01:37:00.000Z',fetchImpl}),/Todas las fuentes/,name);}
+   finally {console.warn=originalWarn;}
    const raw=await readFile(reportPath,'utf8');
    const report=JSON.parse(raw);
    assert.equal(report.sources[0]?.reason,expectedReason,name);
    assert.ok(!raw.includes('credential=secret'),name);
+   if(name==='network'){
+    assert.match(warnings.join(' '),/source_network_failure source=sef-murcia cause=UND_ERR_SOCKET/);
+    assert.ok(!warnings.join(' ').includes('credential=secret'));
+   }
   }
  } finally {await rm(dir,{recursive:true,force:true});}
 });
