@@ -11,8 +11,8 @@ export function searchGeography(origin,radiusValue,hasTerritory=false) {
   return {origin,radiusKm:origin&&Number.isFinite(distance)&&distance>0?distance:null};
 }
 
-export function hasActiveSearchFilters({query='',territory='',category='',employer='',modality='',schedule='',contract='',radius='',originSource='none',todayOnly=false}={}) {
-  return Boolean(query||territory||category||employer||modality||schedule||contract||(radius&&radius!=='0')||originSource==='manual'||todayOnly);
+export function hasActiveSearchFilters({query='',territory='',category='',employer='',modality='',schedule='',contract='',radius='',originSource='none',todayOnly=false,withoutLocation=false}={}) {
+  return Boolean(query||territory||category||employer||modality||schedule||contract||(radius&&radius!=='0')||originSource==='manual'||todayOnly||withoutLocation);
 }
 
 export function originSearchTransition(point) {

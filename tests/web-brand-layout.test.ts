@@ -191,9 +191,9 @@ test('stylesheet and application cache keys identify the current releases', () =
   assert.ok(stylesheet, 'Expected the page stylesheet link');
   assert.match(
     attribute(stylesheet, 'href')!,
-    /(?:[?&]v=)20261202-category-rail-width(?:&|$)/,
+    /(?:[?&]v=)20261212-without-location(?:&|$)/,
   );
-  assert.match(html, /app\.mjs\?v=20261206-map-module-recovery-2/);
+  assert.match(html, /app\.mjs\?v=20261212-without-location/);
   assert.match(app, /presentation\.mjs\?v=20261204-visible-count/);
   assert.match(app, /map-loading\.mjs\?v=20261206-map-module-recovery-2/);
 });
@@ -366,7 +366,7 @@ test('mobile map exposes an accessible visible-zone carousel and one favorites e
   );
   const actions=allElements.find(element=>hasClass(element,'search-actions'));
   assert.ok(actions);
-  assert.deepEqual(elements(actions).filter(element=>element.tagName==='button').map(element=>attribute(element,'id')),['mobile-filter-toggle','show-saved','today-offers']);
+  assert.deepEqual(elements(actions).filter(element=>element.tagName==='button').map(element=>attribute(element,'id')),['mobile-filter-toggle','show-saved','today-offers','without-location-toggle']);
   assert.equal(textContent(elements(actions).find(element=>attribute(element,'id')==='show-saved')!), 'Favoritos (0)');
   const today=elements(actions).find(element=>attribute(element,'id')==='today-offers')!;
   assert.equal(textContent(today),'Ofertas del día');

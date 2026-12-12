@@ -126,6 +126,12 @@ dialog{max-width:calc(100vw - 32px)}
 .mobile-featured-offer{display:none}
 #today-offers[hidden]{display:none}
 #today-offers[aria-pressed="true"]{background:var(--saffron);border-color:var(--saffron);color:#392d0f}
+#without-location-toggle[aria-pressed="true"]{background:var(--saffron);border-color:var(--saffron);color:#392d0f}
+.workspace[data-without-location="true"]{display:block}
+.workspace[data-without-location="true"] .map-panel{display:none}
+.workspace[data-without-location="true"] .job-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.workspace[data-without-location="true"] .results-panel{height:100%}
+@media(max-width:780px){.workspace[data-without-location="true"] .results-panel{height:auto}.workspace[data-without-location="true"] .job-list{grid-template-columns:1fr}.mobile-view-switch:has(+ .workspace[data-without-location="true"]){display:none}}
 .job-card{display:flex;flex-direction:column;height:auto;min-height:350px}
 .card-open{display:flex;flex:1 0 auto;flex-direction:column;align-items:stretch;min-height:0;overflow:visible}
 .job-visual-frame{flex:none}

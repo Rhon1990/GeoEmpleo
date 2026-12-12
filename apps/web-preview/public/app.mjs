@@ -1,11 +1,11 @@
 import {createEmptyMapRecovery,frameRecoveryResults} from './map-empty-results.mjs?v=20261201-clear-recovery';
 import {employmentLabels,readEmploymentFilters} from './employment.mjs?v=20261201-modality-2';
-import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261202-category-alias';
+import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261212-without-location';
 import {distanceKm} from './geography.mjs';
 import {createGoogleMap,MapLibraryLoadError,markerGroups} from './google-map.mjs?v=20261206-map-loader-retry';
 import {createMapLoadingState,tryMapModuleReload,resetMapModuleReload} from './map-loading.mjs?v=20261206-map-module-recovery-2';
 import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261204-visible-count';
-import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261201-map-list-sync';
+import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261212-without-location';
 import {requestPassiveLocation,requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261201-recovery-ux';
 import {installMapActionHints} from './map-action-hints.mjs?v=20261124-long-press-hints';
 import {referencePlaceZoom} from './reference-places.mjs?v=20261118-locality-search-ux';
@@ -14,7 +14,7 @@ import {createWorkspaceView,createDisclosure} from './workspace-view.mjs';
 import {offerIdFromUrl,shareableOfferUrl,offerShareMessage,shareOffer} from './search-share.mjs?v=20261201-modality-2';
 import {createRetentionStore} from './retention.mjs?v=20261117-today-offers';
 import {dayInSpain,isOfferOnDay} from './today-offers.mjs';
-import {siteFetch} from './static-data.mjs?v=20261202-category-alias';
+import {siteFetch} from './static-data.mjs?v=20261212-without-location';
 import {createAnalyticsController,isAdministrativeReferrer,isProductionAnalyticsHost,loadFirebaseAnalytics} from './analytics.mjs?v=20261201-modality-2';
 import {loadAdSensePublisher,requestAdSlot,validAdSensePublisher,watchAdStatus} from './adsense.mjs';
 import {observeAdsToggle} from './ad-toggle.mjs';
@@ -135,7 +135,9 @@ let searchBounds = null;
 let territoryFocusPending = null;
 let selectedTerritoryBounds = null;
 let todayOnly=false;
+let withoutLocation=false;
 let activeDay=dayInSpain();
+const withoutLocationToggle=document.querySelector('#without-location-toggle');
 const interaction=createJobInteraction(syncJobInteraction);
 const originInput = document.querySelector('#origin-city');
 const radiusInput=document.querySelector('#radius');
@@ -639,9 +641,9 @@ function todayCount(result,geography=activeMapGeography()) {
 }
 
 function render() {
-  const geography=activeMapGeography();
-  const results=searchCalls(calls,geography);
-  const mapResults=visibleMapJobs(page,geography.origin,geography.radiusKm,geography.bounds);
+  const geography=withoutLocation?{origin:null,radiusKm:null,bounds:null}:activeMapGeography();
+  const results=searchCalls(calls,{...geography,withoutLocation});
+  const mapResults=withoutLocation?[]:visibleMapJobs(page,geography.origin,geography.radiusKm,geography.bounds);
   if(geography.origin&&!todayOnly)results.sort((a,b)=>distanceKm(geography.origin,a.location?.point)-distanceKm(geography.origin,b.location?.point));
   list.replaceChildren(...visibleCards(results));
   renderMobileOfferCarousel(mapController?mapResults:[]);
@@ -649,31 +651,35 @@ function render() {
   todayButton.setAttribute('aria-pressed',String(todayOnly));
   const countPresentation=resultCountPresentation(mapController&&page?{...page,total:mapResults.length}:page,{hasBounds:Boolean(searchBounds),radiusKm:geography.radiusKm,radiusCount:mapResults.length});
   const todayVisibleCount=geography.radiusKm!==null?mapResults.length:page?.total??0;
-  document.querySelector('#result-count').textContent=todayOnly?`${todayVisibleCount.toLocaleString('es-ES')} ${todayVisibleCount===1?'oferta':'ofertas'} del día ${searchBounds?'en esta zona':'en tu búsqueda'}`:countPresentation.title;
-  document.querySelector('#result-scope').textContent=todayOnly?'Publicadas o detectadas hoy':countPresentation.scope;
+  document.querySelector('#result-count').textContent=withoutLocation?`${(page?.total??0).toLocaleString('es-ES')} ${(page?.total??0)===1?'oferta':'ofertas'} sin punto en el mapa`:todayOnly?`${todayVisibleCount.toLocaleString('es-ES')} ${todayVisibleCount===1?'oferta':'ofertas'} del día ${searchBounds?'en esta zona':'en tu búsqueda'}`:countPresentation.title;
+  document.querySelector('#result-scope').textContent=withoutLocation?'Estas ofertas no tienen coordenadas para mostrarse en el mapa. Puedes abrir cada anuncio en su fuente.':todayOnly?'Publicadas o detectadas hoy':countPresentation.scope;
   const summary=resultSummary(mapController?mapResults:results);
-  document.querySelector('#result-summary').textContent=results.length===0?'':todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:summary;
-  const filtersActive=hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,...employmentFilters,radius:radiusInput.value,originSource,todayOnly});
+  document.querySelector('#result-summary').textContent=results.length===0?'':withoutLocation?`Mostrando ${results.length} de ${(page?.total??results.length).toLocaleString('es-ES')} ofertas en tarjetas`:todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:summary;
+  const filtersActive=hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,...employmentFilters,radius:radiusInput.value,originSource,todayOnly,withoutLocation});
+  workspace.dataset.withoutLocation=String(withoutLocation);
+  withoutLocationToggle.setAttribute('aria-pressed',String(withoutLocation));
   document.querySelector('#empty-state').hidden=loadError||list.getAttribute('aria-busy')==='true'||results.length>0||mapResults.length>0;
   employerFilter.dataset.active=String(Boolean(employer));
   const advancedCount=activeAdvancedFilterCount({employer,category,...employmentFilters,radius:radiusInput.value});
   document.querySelector('#mobile-filter-count').textContent=advancedCount?` (${advancedCount})`:'';
   document.querySelector('#clear-filters').hidden=!filtersActive;
   document.querySelector('#mobile-clear-filters').hidden=!filtersActive;
-  updateMapWithoutLosingJobs(mapController,mapResults,geography.origin,geography.radiusKm,()=>{
+  if(!withoutLocation)updateMapWithoutLosingJobs(mapController,mapResults,geography.origin,geography.radiusKm,()=>{
     mapController=null;
     renderMobileOfferCarousel([]);
     mapHost.replaceChildren(mapState);
     mapMessage.textContent='El mapa no está disponible ahora. Puedes seguir consultando las ofertas en la lista.';
     mapLoadingState.fail();
   });
-  recoverEmptyMap(page,{failed:loadError});
+  if(withoutLocation){mapFeedback.hidden=true;document.querySelector('#empty-title').textContent='No hay ofertas sin punto con estos filtros';document.querySelector('#empty-message').textContent='Prueba otra empresa, área o localidad, o desactiva el filtro para volver al mapa.';}
+  else recoverEmptyMap(page,{failed:loadError});
   syncJobInteraction(interaction.snapshot());
   const params=new URLSearchParams();
   if(query.value)params.set('q',query.value);
   if(location.value)params.set('city',location.value);
   if(category)params.set('category',category);
   if(employer)params.set('employer',employer);
+  if(withoutLocation)params.set('withoutLocation','1');
   for(const [key,value]of Object.entries(employmentFilters))if(value)params.set(key,value);
   if(sharedOfferId)params.set('oferta',sharedOfferId);
   if(previewLocationUnavailable)params.set('locationPreview','unavailable');
@@ -756,7 +762,7 @@ let searchIntent='map';
 const searchIntentTracker=createSearchIntentTracker();
 const search=createViewportSearch({
   fetchImpl:siteFetch,
-  onLoading(){mapFeedback.hidden=true;list.setAttribute('aria-busy','true');document.querySelector('#search-status').textContent='Actualizando ofertas de la zona…';mapLoadingState.searchStarted();},
+  onLoading(){mapFeedback.hidden=true;list.setAttribute('aria-busy','true');document.querySelector('#search-status').textContent=withoutLocation?'Buscando ofertas sin punto en el mapa…':'Actualizando ofertas de la zona…';mapLoadingState.searchStarted();},
   onResult(result){
     if(!Array.isArray(result.jobs)||!Array.isArray(result.mapJobs)||!result.facets)throw new Error('Respuesta de catálogo inválida');
     if(expandAfterSearch){
@@ -769,7 +775,7 @@ const search=createViewportSearch({
     list.setAttribute('aria-busy','false');render();mapLoadingState.searchFinished();
     if(result.total===0&&!todayOnly)void analyticsController.track(searchIntent==='manual'?'search_no_results':'map_no_results');
     searchIntentTracker.finish();
-    document.querySelector('#search-status').textContent=searchBounds?`Ofertas de la zona visible del mapa.${result.truncated?' La lista muestra hasta 300 tarjetas; el mapa incluye todos los puntos.':''}`:mapController?'Búsqueda sin área de mapa, limitada a 300 ofertas. Abre el mapa para acotar la zona.':'Mapa no disponible; búsqueda en lista con transferencia limitada.';
+    document.querySelector('#search-status').textContent=withoutLocation?`Ofertas sin punto en el mapa.${result.truncated?' Se muestran las primeras 300 tarjetas; afina los filtros para ver más.':''}`:searchBounds?`Ofertas de la zona visible del mapa.${result.truncated?' La lista muestra hasta 300 tarjetas; el mapa incluye todos los puntos.':''}`:mapController?'Búsqueda sin área de mapa, limitada a 300 ofertas. Abre el mapa para acotar la zona.':'Mapa no disponible; búsqueda en lista con transferencia limitada.';
     if(territoryFocusPending!==null){
       const territory=territoryFocusPending;territoryFocusPending=null;
       if(territory===location.value&&mapController){
@@ -790,13 +796,15 @@ function requestSearch({immediate=false,force=false,allowList=false,skipMapBound
   if(intent==='manual'){searchIntentTracker.markManual();emptyMapRecovery.filterChanged();expandAfterSearch=false;}
   if(mapStarting&&!mapController&&!allowList)return;
   activeDay=dayInSpain();
-  if(!skipMapBounds)searchBounds=resolveSearchBounds(mapController?.bounds(),mapIsVisible(),searchBounds,territoryFocusPending!==null);
+  if(withoutLocation)searchBounds=null;
+  else if(!skipMapBounds)searchBounds=resolveSearchBounds(mapController?.bounds(),mapIsVisible(),searchBounds,territoryFocusPending!==null);
   const params=new URLSearchParams();
   if(searchBounds)params.set('bounds',searchBounds.join(','));
   if(query.value)params.set('q',query.value);
   if(location.value)params.set('city',location.value);
   if(category)params.set('category',category);
   if(employer)params.set('employer',employer);
+  if(withoutLocation)params.set('withoutLocation','1');
   for(const [key,value]of Object.entries(employmentFilters))if(value)params.set(key,value);
   params.set('day',activeDay);
   if(todayOnly)params.set('onlyToday','1');
@@ -854,6 +862,7 @@ function clear() {
   }
   syncRadiusControls();syncLocationSummary();closeLocationPanel();closeRadiusPanel();
   todayOnly=false;
+  withoutLocation=false;
   syncCategories();
   requestSearch({immediate:true,force:true,skipMapBounds:clearedOrigin.resetMap,intent:'manual'});
   render();
@@ -1086,6 +1095,15 @@ document.querySelector('#categories').addEventListener('click',event => {
   void analyticsController.track('filter_used',{filter_type:'category'});
   category = button.dataset.category; syncCategories(); requestSearch({immediate:true,force:true,intent:'manual'});
 });
+withoutLocationToggle.addEventListener('click',()=>{
+  beginNewSearch(interaction,document.querySelector('#results'));
+  withoutLocation=!withoutLocation;
+  if(withoutLocation)workspaceView.select('jobs');
+  else if(!mapController)void startMap();
+  void analyticsController.track('filter_used',{filter_type:'without_location'});
+  render();
+  requestSearch({immediate:true,force:true,allowList:true,intent:'manual'});
+});
 document.querySelector('#employer-filter').addEventListener('change',event=>{
   beginNewSearch(interaction,document.querySelector('#results'));
   void analyticsController.track('filter_used',{filter_type:'employer'});
@@ -1125,6 +1143,8 @@ document.querySelector('#about-button').addEventListener('click',() => about.sho
 document.querySelector('#close-about').addEventListener('click',() => about.close());
 
 const initialParams=new URLSearchParams(window.location.search);
+withoutLocation=initialParams.get('withoutLocation')==='1';
+if(withoutLocation){workspaceView.select('jobs');workspace.dataset.withoutLocation='true';withoutLocationToggle.setAttribute('aria-pressed','true');}
 query.value=initialParams.get('q')??'';
 employer=initialParams.get('employer')??'';
 category=initialParams.get('category')??'';
@@ -1137,5 +1157,6 @@ syncLocationSummary();
 window.matchMedia('(max-width:780px)').addEventListener('change',render);
 window.addEventListener('pagehide',()=>{search.cancel();placeHierarchy.cancel();detailRequest?.abort();});
 syncFavoritesCount();
-void startMap();
+if(withoutLocation)requestSearch({immediate:true,allowList:true});
+else void startMap();
 if(sharedOfferId)void showDetail({id:sharedOfferId,title:'Oferta compartida',source:'GeoEmpleo360'},{panMap:false});

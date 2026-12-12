@@ -34,7 +34,7 @@ export function employerFacet(value, sourceId = '') {
   return {id:normalized.replace(/[^\p{L}\p{N}]+/gu,'-'),label:value};
 }
 
-/** @param {Call[]} calls @param {{q?:string, city?:string, category?:string, employer?:string,modality?:string,schedule?:string,contract?:string,origin?:number[]|null,radiusKm?:number|null,bounds?:number[]|null}} filters */
+/** @param {Call[]} calls @param {{q?:string, city?:string, category?:string, employer?:string,modality?:string,schedule?:string,contract?:string,origin?:number[]|null,radiusKm?:number|null,bounds?:number[]|null,withoutLocation?:boolean}} filters */
 export function searchCalls(calls, filters = {}) {
   const terms = normalize(filters.q ?? '').split(/\s+/).filter(Boolean);
   const territory = normalize(filters.city ?? '');
@@ -46,7 +46,7 @@ export function searchCalls(calls, filters = {}) {
       && (!employer || employerFacet(call.employer,call.sourceId).id === employerFacet(employer).id)
       && (!filters.category || canonicalCategory(call.category) === canonicalCategory(filters.category))
       && matchesEmployment(call,filters)
-      && matchesGeography(call,filters);
+      && (filters.withoutLocation ? !call.location?.point : matchesGeography(call,filters));
   });
 }
 

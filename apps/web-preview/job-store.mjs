@@ -10,6 +10,8 @@ function parseFilters(params) {
     if(params.getAll(name).length>1 || (params.get(name)?.length??0)>max) throw new TypeError('Parámetros de búsqueda inválidos');
     filters[name]=params.get(name)??'';
   }
+  if(params.getAll('withoutLocation').length>1 || (params.has('withoutLocation')&&params.get('withoutLocation')!=='1'))throw new TypeError('Parámetros de búsqueda inválidos');
+  filters.withoutLocation=params.get('withoutLocation')==='1';
   if(params.has('bounds')) {
     const raw=params.get('bounds').split(',');
     const bounds=raw.map(Number);
@@ -43,7 +45,7 @@ export function createJobStore(path,publicJobs=()=>[]) {
       for(const call of calls)if(call.employer){const facet=employerFacet(call.employer,call.sourceId);if(!employers.has(facet.id))employers.set(facet.id,facet.label);}
       const facets={categories:categoryFacets(calls),regions:[...new Set(calls.map(job=>job.region))].sort((a,b)=>a.localeCompare(b,'es')),employers:[...employers].map(([id,label])=>({id,label})).sort((a,b)=>a.label.localeCompare(b.label,'es'))};
       const nationalMatches=searchCalls(calls,{...filters,bounds:undefined});
-      const matches=filters.bounds?searchCalls(nationalMatches,{bounds:filters.bounds}):nationalMatches;
+      const matches=filters.bounds&&!filters.withoutLocation?searchCalls(nationalMatches,{bounds:filters.bounds}):nationalMatches;
       const todayNational=filters.day?nationalMatches.filter(job=>isOfferOnDay(job,filters.day)):[];
       const todayMatches=filters.day?matches.filter(job=>isOfferOnDay(job,filters.day)):[];
       const selected=filters.onlyToday?todayMatches.sort(newestOfferFirst):matches;
