@@ -1,6 +1,6 @@
 import type { PublicJob } from '../model.ts';
 import { dateInSpain, htmlToParagraphs } from '../normalize.ts';
-import { fetchHtml, retryTransient } from '../http.ts';
+import { fetchHtml, retryRateLimited, retryTransient } from '../http.ts';
 import { canonicalSpanishProvince } from '../national-geography.ts';
 import { attribute, descendants, documentOf, hasClass, innerHtml, textOf } from './html-dom.ts';
 
@@ -21,6 +21,7 @@ export interface BizneoBoard {
   readonly listingOnly?:boolean;
   readonly requireSpanishLocation?:boolean;
   readonly requestDelayMs?:number;
+  readonly boundedRateLimitRetry?:boolean;
   readonly status?:'active'|'paused';
 }
 
@@ -40,8 +41,8 @@ export const bizneoBoards:readonly BizneoBoard[]=[
   {sourceId:'bizneo-coviran',hostname:'jobs.coviran.com',employer:'Covirán',category:'servicios',categoryLabel:'Servicios y comercio',excludedTitlePattern:/^autocandidatura\b/i},
   {sourceId:'bizneo-iss',hostname:'jobs.iss.es',employer:'ISS Facility Services',category:'tecnico',categoryLabel:'Oficios técnicos'},
   {sourceId:'bizneo-iman',hostname:'empleo.imancorp.es',employer:'IMAN',category:'otros',categoryLabel:'Otros sectores',maxPages:300,maxJobs:5_000,verifyListedTotal:true,excludedTitlePattern:/^(?:no_postular|test push)\b/i},
-  {sourceId:'bizneo-faster',hostname:'jobs.faster.es',employer:'Faster Empleo',category:'otros',categoryLabel:'Otros sectores',maxPages:50,maxJobs:500,verifyListedTotal:true},
-  {sourceId:'bizneo-grupo-an',hostname:'empleo.grupoan.com',employer:'Grupo AN',category:'otros',categoryLabel:'Otros sectores',maxPages:20,maxJobs:300,allowMissingCity:true,factualOnly:true,verifyPager:true,status:'active'},
+  {sourceId:'bizneo-faster',hostname:'jobs.faster.es',employer:'Faster Empleo',category:'otros',categoryLabel:'Otros sectores',maxPages:50,maxJobs:500,verifyListedTotal:true,detailConcurrency:1,requestDelayMs:500,boundedRateLimitRetry:true},
+  {sourceId:'bizneo-grupo-an',hostname:'empleo.grupoan.com',employer:'Grupo AN',category:'otros',categoryLabel:'Otros sectores',maxPages:20,maxJobs:300,allowMissingCity:true,factualOnly:true,verifyPager:true,detailConcurrency:1,requestDelayMs:500,boundedRateLimitRetry:true,status:'active'},
   {sourceId:'crit-oficial',hostname:'jobs.grupo-crit.com',employer:'Grupo Crit',category:'otros',categoryLabel:'Otros sectores',maxPages:300,maxJobs:3_000,allowMissingCity:true,factualOnly:true,verifyPager:true,listingOnly:true,requireSpanishLocation:true,requestDelayMs:1500,status:'active'},
 ];
 
@@ -128,14 +129,34 @@ export async function fetchBizneoOffers(board:BizneoBoard,checkedAt:string,resol
   let firstAnnouncedLastPage:number|null=null;
   let excludedCount=0;
   let alreadyRequested=false;
+  let lastRequestAt=0;
+  let retryAvailable=true;
+  const controlledFetch:typeof fetch=async(input,init)=>{
+    const request=async()=>{
+      if(fetchImpl===fetch&&board.requestDelayMs&&lastRequestAt){
+        const remaining=lastRequestAt+board.requestDelayMs-Date.now();
+        if(remaining>0) await new Promise(resolve=>setTimeout(resolve,remaining));
+      }
+      lastRequestAt=Date.now();
+      return fetchImpl(input,init);
+    };
+    if(!retryAvailable) return request();
+    let attempts=0;
+    const url=new URL(String(input instanceof Request?input.url:input));
+    const response=await retryRateLimited(async()=>{attempts++;return request();},
+      {sourceId:board.sourceId,stage:url.pathname==='/jobs'?'listing':'detail',offset:Number(url.searchParams.get('page')??0)});
+    if(attempts>1) retryAvailable=false;
+    return response;
+  };
+  const boardFetch=board.boundedRateLimitRetry?controlledFetch:fetchImpl;
   while(true){
     if(board.sourceId==='bizneo-iman'&&page>1&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,1500));
     const url=new URL(`https://${board.hostname}/jobs`);
     if(page>1) url.searchParams.set('page',String(page));
     const fetchPage=async()=>{
-      if(board.requestDelayMs&&alreadyRequested&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,board.requestDelayMs));
+      if(board.requestDelayMs&&!board.boundedRateLimitRetry&&alreadyRequested&&fetchImpl===fetch) await new Promise(resolve=>setTimeout(resolve,board.requestDelayMs));
       alreadyRequested=true;
-      return fetchHtml(url.href,{fetchImpl});
+      return fetchHtml(url.href,{fetchImpl:boardFetch});
     };
     const parsed=parseBizneoListing(await (board.listingOnly?retryTransient(fetchPage):fetchPage()),board,page);
     if(page===1){listedTotal=parsed.listedTotal;firstAnnouncedLastPage=parsed.lastPage;}
@@ -179,7 +200,7 @@ export async function fetchBizneoOffers(board:BizneoBoard,checkedAt:string,resol
   const concurrency=board.detailConcurrency??4;
   for(let index=0;index<offers.length;index+=concurrency){
     jobs.push(...await Promise.all(offers.slice(index,index+concurrency).map(async offer=>
-      adaptBizneoDetail(offer,await fetchHtml(offer.url,{fetchImpl}),checkedAt,resolveCity,board))));
+      adaptBizneoDetail(offer,await fetchHtml(offer.url,{fetchImpl:boardFetch}),checkedAt,resolveCity,board))));
   }
   return jobs;
 }
