@@ -17,7 +17,7 @@ const detail=(sites:string)=>`<div id="requisitionDescriptionInterface.ID1315.ro
 const site=(city:string,zip:string,row=1)=>`<span id="requisitionDescriptionInterface.reqSiteName.row${row}">${zip} - ${city}</span><span id="requisitionDescriptionInterface.reqSiteCity.row${row}">${city}</span><span id="requisitionDescriptionInterface.reqSiteZipCode.row${row}">${zip}</span>`;
 
 test('Eulen Taleo usa la localidad de la ficha, el ID y el enlace oficial',()=>{
-  const job=adaptEulenTaleoDetail(offer,detail(site('ALHAMA DE MURCIA','30840')),checkedAt,resolveCity);
+  const [job]=adaptEulenTaleoDetail(offer,detail(site('ALHAMA DE MURCIA','30840')),checkedAt,resolveCity)??[];
   assert.equal(job?.id,'EULEN-TALEO-260007QU');
   assert.equal(job?.sourceUrl,'https://eulen.taleo.net/careersection/eul_career_site/jobdetail.ftl?job=260007QU&lang=es');
   assert.equal(job?.city,'Alhama de Murcia');
@@ -25,15 +25,17 @@ test('Eulen Taleo usa la localidad de la ficha, el ID y el enlace oficial',()=>{
   assert.equal(job?.publishedAt,'2026-11-03');
 });
 
-test('Eulen Taleo conserva la ficha pero no inventa punto para varias localidades',()=>{
-  const job=adaptEulenTaleoDetail(offer,detail(site('ALHAMA DE MURCIA','30840')+site('MURCIA','30001',2)),checkedAt,resolveCity);
-  assert.equal(job?.id,'EULEN-TALEO-260007QU');
-  assert.equal(job?.location,null);
+test('Eulen Taleo replica las sedes de una ficha sin inventar puntos para localidades no resueltas',()=>{
+  const jobs=adaptEulenTaleoDetail(offer,detail(site('ALHAMA DE MURCIA','30840')+site('MURCIA','30001',2)),checkedAt,resolveCity);
+  assert.equal(jobs?.length,2);
+  assert.deepEqual(jobs?.map(job=>job.city),['Alhama de Murcia','MURCIA']);
+  assert.deepEqual(jobs?.map(job=>job.location?.point??null),[[-1.42,37.85],null]);
+  assert.equal(new Set(jobs?.map(job=>job.id)).size,2);
 });
 
 test('Eulen Taleo acepta una provincia repetida por varias sedes',()=>{
   const repeated={...offer,column:['260007QU','Peón Jardinero/a','["Murcia","Murcia"]']};
-  const job=adaptEulenTaleoDetail(repeated,detail(site('ALHAMA DE MURCIA','30840')),checkedAt,resolveCity);
+  const [job]=adaptEulenTaleoDetail(repeated,detail(site('ALHAMA DE MURCIA','30840')),checkedAt,resolveCity)??[];
   assert.equal(job?.province,'Murcia');
   assert.equal(job?.city,'Alhama de Murcia');
 });
@@ -48,7 +50,7 @@ test('Eulen Taleo lee los campos de la ficha real que Taleo pinta mediante fillL
     var page={descRequisition:{_size:1,_hles:['reqTitleLinkAction','reqContestNumberValue','ID1404','ID1462','ID1520','reqSiteCity','reqSiteZipCode','reqPostingDate']}};
     api.fillList('requisitionDescriptionInterface', 'descRequisition', ['Peón Jardinero/a','260007QU','!*!%3Cp%3ETrabajo%20en%20jardines%20al%20100%%3C%2Fp%3E','Requisitos publicados','Murcia','ALHAMA DE MURCIA','30840','03/11/2026, 09:40:32']);
   </script></html>`;
-  const job=adaptEulenTaleoDetail(offer,html,checkedAt,resolveCity);
+  const [job]=adaptEulenTaleoDetail(offer,html,checkedAt,resolveCity)??[];
   assert.equal(job?.city,'Alhama de Murcia');
   assert.equal(job?.paragraphs[0],'Trabajo en jardines al 100%');
 });
@@ -60,10 +62,10 @@ test('Eulen Taleo conserva una oferta de varias sedes sin inventar un punto',()=
     var page={descRequisition:{_hles:['reqTitleLinkAction','reqContestNumberValue','ID1404','ID1462','ID1520','ID1577','reqSiteCity','reqPostingDate']}};
     api.fillList('requisitionDescriptionInterface', 'descRequisition', ['Peón Jardinero/a','260007QU','Descripción','Requisitos','Navarra','${sites}','Pamplona/Iruña','03/11/2026, 09:40:32']);
   </script>`;
-  const job=adaptEulenTaleoDetail(multi,html,checkedAt,resolveCity);
-  assert.equal(job?.province,'Navarra');
-  assert.equal(job?.city,'Varias localidades');
-  assert.equal(job?.location,null);
+  const jobs=adaptEulenTaleoDetail(multi,html,checkedAt,resolveCity);
+  assert.equal(jobs?.[0]?.province,'Navarra');
+  assert.equal(jobs?.[0]?.city,'PAMPLONA/IRUÑA');
+  assert.equal(jobs?.[0]?.location,null);
 });
 
 test('Eulen Taleo recorre todo el rango anunciado aunque Taleo entregue páginas irregulares',async()=>{

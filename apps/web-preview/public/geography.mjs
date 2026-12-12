@@ -18,6 +18,7 @@ export function distanceKm(from, to) {
 export function matchesGeography(call, filters = {}) {
   const point = call.location?.point;
   if (filters.radiusKm != null) {
+    if (call.location?.precision === 'region') return false;
     if (!isPoint(filters.origin) || !isPoint(point) || !Number.isFinite(filters.radiusKm) || filters.radiusKm < 0) return false;
     if (distanceKm(filters.origin, point) > filters.radiusKm) return false;
   }

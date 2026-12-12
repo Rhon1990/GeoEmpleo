@@ -18,7 +18,7 @@ export interface SourceDefinition {
 
 export interface PointLocation {
   point: [number, number];
-  precision: 'municipality';
+  precision: 'municipality' | 'region';
   sourceUrl: string;
   sourceUpdatedAt: string | null;
   note: string;

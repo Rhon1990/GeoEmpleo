@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {fetchWorkdayTransport} from '../workday-transport.ts';
 import {fetchCurlHtml} from '../curl-html.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 
 export const workdaySpainId='bd34c524a6a04ae6915f5d96fa086199';
 export const repsolListingUrl='https://repsol.wd3.myworkdayjobs.com/es/Repsol?Country='+workdaySpainId;
@@ -158,5 +159,12 @@ export async function fetchPwcOffers(checkedAt:string,resolveCity:CityResolver,f
  const html=fetchImpl===fetch?await fetchCurlHtml(pwcListingUrl,'www.pwc.es'):await retryTransient(()=>fetchHtml(pwcListingUrl,{fetchImpl}));
  const offers=parsePwcListing(html);
  if(!offers.length) throw new TypeError('Sin ofertas PwC españolas');
- return offers.map(offer=>adaptOfficialListing(offer,pwcBoard,checkedAt,resolveCity));
+ return offers.flatMap(offer=>{
+  const job=adaptOfficialListing(offer,pwcBoard,checkedAt,resolveCity);
+  if(!offer.multiple)return [job];
+  const locations=offer.city.split(/\s*·\s*|\s*[,;]\s*/).filter(Boolean)
+    .filter(city=>resolveCity(city))
+    .map(city=>({city}));
+  return locations.length?replicateJobAtLocations(job,locations,resolveCity):[job];
+ });
 }

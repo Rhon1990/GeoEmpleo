@@ -2,6 +2,7 @@ import type {PublicJob} from '../model.ts';
 import {fetchJson} from '../http.ts';
 import {dateInSpain,htmlToParagraphs} from '../normalize.ts';
 import type {CityResolver} from './bizneo.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 import {approximateMunicipalNote,record,requiredText} from './shared.ts';
 
 export const capgeminiListingUrl='https://cg-jobstream-api.azurewebsites.net/api/job-search?country_code=es-es&page=1&size=5000';
@@ -21,7 +22,7 @@ function canonicalOfferUrl(value:unknown):{url:string;id:string} {
   return {url:url.href,id};
 }
 
-function adaptOffer(input:unknown,checkedAt:string,resolveCity:CityResolver):PublicJob {
+function adaptOffer(input:unknown,checkedAt:string,resolveCity:CityResolver):PublicJob[] {
   const offer=record(input,'Capgemini');
   if(offer.country_code!=='es-es') throw new TypeError('Oferta Capgemini fuera de España');
   if(offer.status!=='1'||(offer.deleted_at!==''&&offer.deleted_at!==null&&offer.deleted_at!==undefined))
@@ -36,7 +37,7 @@ function adaptOffer(input:unknown,checkedAt:string,resolveCity:CityResolver):Pub
     || /\b(?:modalidad\s+de\s+trabajo\s*:\s*|100\s*%\s*(?:en\s+)?|totalmente\s+|completamente\s+|exclusivamente\s+)(?:remot[oa]|remote|teletrabajo)\b/iu.test(publishedParagraphs.join(' '));
   const resolved=!remote&&locations.length===1?resolveCity(locations[0]!):null;
   const location=resolved?.location?{...resolved.location,note:approximateMunicipalNote}:null;
-  return {
+  const job:PublicJob={
     kind:'job',sourceId,source:'Capgemini · empleo oficial',
     id:`SUCCESSFACTORS-SUCCESSFACTORS-CAPGEMINI-${id}`,title,employer:'Capgemini',
     city:resolved?.city??city,province:resolved?.province??'Sin verificar',region:resolved?.region??'España',
@@ -47,6 +48,7 @@ function adaptOffer(input:unknown,checkedAt:string,resolveCity:CityResolver):Pub
     ],sourceUrl:url,publishedAt:dateInSpain(checkedAt),dateKind:'observed',checkedAt,closingDate:null,
     salary:null,applicationRegistration:'external_required',selection:null,location,
   };
+  return replicateJobAtLocations(job,locations.map(city=>({city})),resolveCity);
 }
 
 export async function fetchCapgeminiOffers(
@@ -58,7 +60,7 @@ export async function fetchCapgeminiOffers(
   if(input.timed_out===true||!Number.isSafeInteger(input.count)||!Number.isSafeInteger(input.total)||
     input.count!==input.total||Number(input.count)<1||Number(input.count)>maximumOffers||!Array.isArray(input.data)||
     input.data.length!==input.count) throw new TypeError('Captura Capgemini incompleta');
-  const jobs=input.data.map(item=>adaptOffer(item,checkedAt,resolveCity));
+  const jobs=input.data.flatMap(item=>adaptOffer(item,checkedAt,resolveCity));
   const ids=new Set(jobs.map(job=>job.id));
   if(ids.size!==jobs.length) throw new TypeError('Identidad Capgemini duplicada');
   return jobs;

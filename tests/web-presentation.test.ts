@@ -9,6 +9,12 @@ test('Michael Page identifica sus datos como resumen factual propio',()=>{
  assert.doesNotMatch(view.note,/texto facilitado por la fuente/);
 });
 
+test('el detalle distingue la referencia provincial de una sede municipal',()=>{
+ const province=jobPresentation({kind:'job',sourceId:'workday-accenture',location:{precision:'region'}});
+ assert.match(province.locationLabel,/referencia provincial/);
+ assert.match(province.locationLabel,/no es la sede/);
+});
+
 test('las cinco fuentes autorizadas distinguen datos factuales de una descripción copiada',()=>{
  for(const sourceId of ['crit-oficial','ferrovial-oficial','moeve-oficial','bp-oficial','galp-oficial']) {
   const view=jobPresentation({kind:'job',sourceId,source:'Portal oficial'});

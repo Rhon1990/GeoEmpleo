@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseWorkdayListing,parsePwcListing,adaptOfficialListing,fetchRepsolOffers,repsolBoard,pwcBoard} from '../packages/ingestion/src/connectors/workday-official.ts';
+import {parseWorkdayListing,parsePwcListing,adaptOfficialListing,fetchRepsolOffers,fetchPwcOffers,repsolBoard,pwcBoard} from '../packages/ingestion/src/connectors/workday-official.ts';
 import {successFactorsBoards} from '../packages/ingestion/src/connectors/successfactors-boards.ts';
 import {parseSuccessFactorsListing} from '../packages/ingestion/src/connectors/successfactors.ts';
 import {sourceRegistry} from '../packages/ingestion/src/registry.ts';
@@ -72,6 +72,14 @@ test('PwC lee JSON sin ejecutar scripts y limita al portal Campus España',()=>{
  assert.equal(parsePwcListing(html([{...row,otherlocations:'Barcelona'}]))[0]?.multiple,true);
  assert.equal(parsePwcListing(html([row,{...row,jobreqid:'741464WD',title:'',iso:'',date:'',apply:''}])).length,1);
  assert.throws(()=>parsePwcListing(html([{...row,title:'',date:'',apply:row.apply}])),/inválida/);
+});
+test('PwC replica las ciudades españolas explícitas del listado',async()=>{
+ const row={jobreqid:'98729WD',title:'Becas',iso:'ESP',jobsite:'Global_Campus_Careers',location:'Madrid',region:'Madrid',otherlocations:'Barcelona,London',date:'2026-11-17',apply:'https://pwc.wd3.myworkdayjobs.com/Global_Campus_Careers/job/Madrid/Becas_98729WD/apply'};
+ const html=`<script>var jsondata = ${JSON.stringify([row])} ;</script>`;
+ const barcelona={city:'Barcelona',province:'Barcelona',region:'Cataluña',location:{point:[2.17,41.38] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/barcelona',sourceUpdatedAt:null,note:'municipal'}};
+ const jobs=await fetchPwcOffers(checkedAt,city=>city==='Madrid'?resolveCity('Madrid'):city==='Barcelona'?barcelona:null,(async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+ assert.deepEqual(jobs.map(job=>job.city),['Madrid','Barcelona']);
+ assert.equal(new Set(jobs.map(job=>job.id)).size,2);
 });
 test('Repsol exige captura completa y mantiene filtro España en cada página',async()=>{
  let requests=0;

@@ -27,12 +27,13 @@ test('Capgemini usa el endpoint oficial español completo y solo sitúa una loca
   }) as typeof fetch;
   const jobs=await fetchCapgeminiOffers(checkedAt,resolveCity,fetchImpl);
   assert.deepEqual(requested,['https://cg-jobstream-api.azurewebsites.net/api/job-search?country_code=es-es&page=1&size=5000']);
-  assert.equal(jobs.length,2);
+  assert.equal(jobs.length,3);
   assert.equal(jobs[0]?.id,'SUCCESSFACTORS-SUCCESSFACTORS-CAPGEMINI-1454810333');
   assert.equal(jobs[0]?.sourceUrl,'https://careers.capgemini.com/job/Madrid-Operation-Shift-Leader/1454810333/');
   assert.deepEqual(jobs[0]?.location?.point,[-3.7,40.4]);
-  assert.equal(jobs[1]?.location,null);
-  assert.equal(jobs[1]?.city,'Murcia, Valencia');
+  assert.deepEqual(jobs.slice(1).map(job=>job.city),['Murcia','Valencia']);
+  assert.ok(jobs.slice(1).every(job=>job.location===null&&job.sourceUrl===jobs[1]?.sourceUrl));
+  assert.equal(new Set(jobs.map(job=>job.id)).size,3);
   assert.match(jobs[1]?.paragraphs[0]??'',/Oferta publicada por Capgemini/);
   assert.equal(jobs[0]?.dateKind,'observed');
 });
@@ -51,9 +52,9 @@ test('Capgemini conserva la ciudad indicada aunque FlexAbroad sea un beneficio g
   assert.equal(job?.regime,'Oferta de empleo');
 });
 
-test('Capgemini no fija un punto cuando la ficha declara modalidad de trabajo remota',async()=>{
+test('Capgemini conserva el municipio publicado cuando la modalidad de trabajo es remota',async()=>{
   const response=(async()=>new Response(JSON.stringify({count:1,total:1,timed_out:null,data:[row({description:'<p>Modalidad de trabajo: Remoto desde España.</p>'})]}),{headers:{'content-type':'application/json'}})) as typeof fetch;
   const [job]=await fetchCapgeminiOffers(checkedAt,resolveCity,response);
-  assert.equal(job?.location,null);
+  assert.deepEqual(job?.location?.point,[-3.7,40.4]);
   assert.equal(job?.regime,'Remoto');
 });

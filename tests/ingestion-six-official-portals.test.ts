@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {bizneoBoards,parseBizneoListing} from '../packages/ingestion/src/connectors/bizneo.ts';
-import {adaptAccentureDetail,fetchAccentureOffers,parseAccentureListing} from '../packages/ingestion/src/connectors/accenture.ts';
+import {adaptAccentureDetail,fetchAccentureOffers,fetchAccentureCorporateOffers,parseAccentureListing} from '../packages/ingestion/src/connectors/accenture.ts';
 import {createNationalCityResolver} from '../packages/ingestion/src/national-geography.ts';
 import {sourceRegistry} from '../packages/ingestion/src/registry.ts';
 
@@ -33,6 +33,10 @@ test('Accenture solo acepta resultados con país España y ciudad única',()=>{
   const job=adaptAccentureDetail(listing.offers[0]!,detail,checkedAt,resolveCity);
   assert.equal(job?.id,'ACCENTURE-R00346700');
   assert.deepEqual(job?.location?.point,[-3.70,40.42]);
+  const remote=adaptAccentureDetail(listing.offers[0]!,{jobPostingInfo:{...detail.jobPostingInfo,remoteType:'Remote'}},checkedAt,resolveCity);
+  assert.equal(remote?.regime,'Remoto');
+  assert.equal(remote?.city,'Madrid, Castellana 85');
+  assert.equal(remote?.location,null);
   assert.equal(adaptAccentureDetail(listing.offers[0]!,{jobPostingInfo:{...detail.jobPostingInfo,country:{descriptor:'Portugal'},jobRequisitionLocation:{country:{alpha2Code:'PT'}}}},checkedAt,resolveCity),null);
   assert.equal(adaptAccentureDetail(listing.offers[0]!,{jobPostingInfo:{...detail.jobPostingInfo,additionalLocations:['Barcelona']}},checkedAt,resolveCity)?.location,null);
 });
@@ -45,6 +49,26 @@ test('Accenture conserva variantes Workday del mismo requisition ID como publica
   assert.deepEqual(result.offers.map(offer=>offer.id),['R00363265','R00363265-1']);
   const detail={jobPostingInfo:{title:'Consultor/a',jobDescription:'<p>Trabajo de consultoría.</p>',location:'Madrid',additionalLocations:[],startDate:'2026-10-28',jobReqId:'R00363265',country:{descriptor:'Spain'},jobRequisitionLocation:{country:{alpha2Code:'ES'}},externalUrl:'https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Madrid/Consultora_R00363265-1',posted:true}};
   assert.equal(adaptAccentureDetail(result.offers[1]!,detail,checkedAt,resolveCity)?.id,'ACCENTURE-R00363265-1');
+});
+
+test('Accenture replica cada sede publicada por el listado corporativo',async()=>{
+  const posting={requisitionId:'R00346700',guid:'R00346700_es',title:'Consultor/a',country:'España',
+    jobDescription:'<p>Consultoría en dos sedes.</p>',location:['Madrid','Palma'],remoteType:'Onsite',
+    jobDetailUrl:'https://www.accenture.com/{0}/careers/jobdetails?id=R00346700_es'};
+  const fetchImpl=(async()=>new Response(JSON.stringify({totalHits:{total:1},data:[posting]}),{headers:{'content-type':'application/json'}})) as typeof fetch;
+  const jobs=await fetchAccentureCorporateOffers(checkedAt,resolveCity,fetchImpl);
+  assert.deepEqual(jobs.map(job=>job.city),['Madrid','Palma']);
+  assert.equal(new Set(jobs.map(job=>job.id)).size,2);
+  assert.ok(jobs.every(job=>job.location&&job.sourceUrl===jobs[0]?.sourceUrl));
+});
+
+test('Accenture no replica ciudades extranjeras de ofertas globales',async()=>{
+  const posting={requisitionId:'R00346701',guid:'R00346701_es',title:'Consultor/a',country:'España',
+    jobDescription:'<p>Consultoría en sede española y otras globales.</p>',location:['Madrid','London'],remoteType:'Onsite',
+    jobDetailUrl:'https://www.accenture.com/{0}/careers/jobdetails?id=R00346701_es'};
+  const fetchImpl=(async()=>new Response(JSON.stringify({totalHits:{total:1},data:[posting]}),{headers:{'content-type':'application/json'}})) as typeof fetch;
+  const jobs=await fetchAccentureCorporateOffers(checkedAt,resolveCity,fetchImpl);
+  assert.deepEqual(jobs.map(job=>job.city),['Madrid']);
 });
 
 test('Accenture admite identificadores numéricos publicados por su Workday',()=>{

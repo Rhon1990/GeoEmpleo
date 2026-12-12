@@ -3,6 +3,7 @@ import {fetchHtml} from '../http.ts';
 import {htmlToParagraphs} from '../normalize.ts';
 import {canonicalSpanishProvince} from '../national-geography.ts';
 import type {CityResolver} from './bizneo.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 import {approximateMunicipalNote} from './shared.ts';
 import {fetchTurboStream,listingDocuments} from './teamtailor.ts';
 import {attribute,descendants,documentOf,textOf} from './html-dom.ts';
@@ -91,7 +92,7 @@ function spanishLocations(posting:Record<string,unknown>):LocationAddress[] {
   return [...new Map(locations.map(location=>[`${location.city}\u0000${location.province??''}`,location])).values()];
 }
 
-function adaptSacyrDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob {
+function adaptSacyrDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob[] {
   const document=documentOf(html);
   const posting=jobPosting(html);
   const id=/^\/jobs\/(\d+)-/.exec(new URL(offer.url).pathname)?.[1];
@@ -110,7 +111,7 @@ function adaptSacyrDetail(offer:ListedOffer,html:string,checkedAt:string,resolve
   const remote=posting.jobLocationType==='TELECOMMUTE'||/\b(remot[oa]|teletrabajo)\b/i.test(`${offer.title} ${paragraphs.join(' ')}`);
   const resolved=single&&!remote?resolveCity(single.city,single.province??undefined):null;
   const location=resolved?.location?{...resolved.location,note:approximateMunicipalNote}:null;
-  return {
+  const job:PublicJob={
     kind:'job',sourceId:'sacyr-oficial',source:'Sacyr · portal oficial',id:`TEAMTAILOR-SACYR-${id}`,
     title:offer.title,employer:'Sacyr',city:resolved?.city??(single?.city??'Varias ubicaciones'),
     province:resolved?.province??single?.province??'Sin verificar',region:resolved?.region??province?.region??'España',
@@ -118,6 +119,7 @@ function adaptSacyrDetail(offer:ListedOffer,html:string,checkedAt:string,resolve
     paragraphs,sourceUrl:offer.url,publishedAt:new Date(posted).toISOString().slice(0,10),checkedAt,closingDate:null,
     salary:null,applicationRegistration:'external_required',selection:null,location,
   };
+  return replicateJobAtLocations(job,locations.map(location=>({city:location.city,provinceHint:location.province})),resolveCity);
 }
 
 export async function fetchSacyrOffers(checkedAt:string,resolveCity:CityResolver,fetchImpl:typeof fetch=fetch):Promise<PublicJob[]> {
@@ -137,8 +139,7 @@ export async function fetchSacyrOffers(checkedAt:string,resolveCity:CityResolver
     throw new TypeError('Captura Sacyr incompleta o duplicada');
   const jobs:PublicJob[]=[];
   for(let index=0;index<offers.length;index+=5)
-    jobs.push(...await Promise.all(offers.slice(index,index+5).map(async offer=>
-      adaptSacyrDetail(offer,await fetchHtml(offer.url,{fetchImpl}),checkedAt,resolveCity))));
-  if(jobs.length!==first.total) throw new TypeError('Detalles Sacyr incompletos');
+    jobs.push(...(await Promise.all(offers.slice(index,index+5).map(async offer=>
+      adaptSacyrDetail(offer,await fetchHtml(offer.url,{fetchImpl}),checkedAt,resolveCity)))).flat());
   return jobs;
 }

@@ -15,6 +15,11 @@ test('radio filtra ofertas por distancia, incluyendo el límite',() => {
   assert.equal(matchesGeography(located,{origin:madrid,radiusKm:200}),true);
   assert.equal(matchesGeography(located,{origin:manzanares,radiusKm:0}),true);
 });
+test('un punto provincial se muestra en el mapa pero no finge distancia al puesto',()=>{
+  const province={location:{point:manzanares,precision:'region'}};
+  assert.equal(matchesGeography(province,{bounds:[-4,38,-3,40]}),true);
+  assert.equal(matchesGeography(province,{origin:manzanares,radiusKm:0}),false);
+});
 test('ubicación desconocida se conserva sin ámbito y se excluye del radio',() => {
   assert.equal(matchesGeography({location:{point:null}},{}),true);
   assert.equal(matchesGeography({location:{point:null}},{origin:madrid,radiusKm:25}),false);

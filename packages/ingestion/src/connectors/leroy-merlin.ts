@@ -6,6 +6,7 @@ import type {CityResolver} from './bizneo.ts';
 import {attribute,descendants,documentOf,textOf} from './html-dom.ts';
 import {approximateMunicipalNote} from './shared.ts';
 import {fetchTurboStream,listingDocuments} from './teamtailor.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 
 export const leroyMerlinListingUrl='https://empleo.leroymerlin.es/jobs';
 const hostname='empleo.leroymerlin.es';
@@ -64,7 +65,7 @@ function cityFromTitle(title:string,province:string|null,resolveCity:CityResolve
   return null;
 }
 
-function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob {
+function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob[] {
   const document=documentOf(html);
   const script=descendants(document,element=>element.tagName==='script'&&attribute(element,'type')==='application/ld+json')[0];
   if(!script)throw new TypeError('Ficha Leroy Merlin sin JobPosting');
@@ -93,7 +94,7 @@ function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:
   // the title and national gazetteer receives a marker.
   const verified=single&&!remote?cityFromTitle(offer.title,province?.name??null,resolveCity):null;
   const location=verified?.location?{...verified.location,note:approximateMunicipalNote}:null;
-  return {
+  const job:PublicJob={
     kind:'job',sourceId:'teamtailor-leroy',source:'Leroy Merlin · portal oficial',
     id:`TEAMTAILOR-LEROY-${id}`,title:offer.title,employer:'Leroy Merlin',
     city:verified?.city??city??'Varias ubicaciones',province:verified?.province??province?.name??'Sin verificar',
@@ -102,6 +103,16 @@ function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:
     publishedAt:new Date(posted).toISOString().slice(0,10),checkedAt,closingDate:null,salary:null,
     applicationRegistration:'external_required',selection:null,location,
   };
+  if(rawLocations.length===1)return [job];
+  const locations=rawLocations.map(raw=>{
+    const address=(raw as {address:{addressLocality?:unknown;addressRegion?:unknown}}).address;
+    return {city:typeof address.addressLocality==='string'?address.addressLocality.trim():'',
+      provinceHint:typeof address.addressRegion==='string'?address.addressRegion:null};
+  }).filter(location=>location.city);
+  return replicateJobAtLocations(job,locations,(city,province)=>{
+    const titled=cityFromTitle(offer.title,province??null,resolveCity);
+    return titled?.city===city?titled:null;
+  });
 }
 
 export async function fetchLeroyMerlinOffers(
@@ -120,7 +131,7 @@ export async function fetchLeroyMerlinOffers(
     throw new TypeError('Captura Leroy Merlin incompleta o duplicada');
   const jobs:PublicJob[]=[];
   for(let index=0;index<offers.length;index+=5)
-    jobs.push(...await Promise.all(offers.slice(index,index+5).map(async offer=>
-      adaptDetail(offer,await fetchHtml(offer.url,{fetchImpl}),checkedAt,resolveCity))));
+    jobs.push(...(await Promise.all(offers.slice(index,index+5).map(async offer=>
+      adaptDetail(offer,await fetchHtml(offer.url,{fetchImpl}),checkedAt,resolveCity)))).flat());
   return jobs;
 }

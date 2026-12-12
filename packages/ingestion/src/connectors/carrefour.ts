@@ -112,7 +112,8 @@ export function postbackFields(html:string,pageValue:number):URLSearchParams {
 
 function resolveMunicipality(city:string,resolveCity:CityResolver) {
   const clean=city.replace(/^carrefour\s+/i,'').trim();
-  return resolveCity(clean);
+  const municipality=/^(.+?)\s+\([^)]*\)$/.exec(clean)?.[1]?.trim();
+  return resolveCity(clean)??(municipality?resolveCity(municipality):null);
 }
 
 function adaptCarrefourOffer(offer:CarrefourListedOffer,checkedAt:string,resolveCity:CityResolver):PublicJob {

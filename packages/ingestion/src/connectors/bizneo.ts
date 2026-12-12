@@ -69,7 +69,7 @@ export function parseBizneoListing(html:string,board:BizneoBoard,currentPage=1):
       !(board.allowMissingCity&&/^(?:presencial|semipresencial|remot[oa]|h[ií]brid[oa])$/i.test(textOf(span))));
     const city=citySpan?textOf(citySpan):'';
     if(!title||(!city&&!board.allowMissingCity)) throw new TypeError('Oferta Bizneo sin título o localidad');
-    if(board.excludedTitlePattern?.test(title)) return null;
+    if(board.excludedTitlePattern?.test(title)||/^(?:Paris|París|Lisboa|London|Londres)$/i.test(city.trim())) return null;
     const modality=board.listingOnly?spans.map(textOf).find(value=>/^(?:presencial|semipresencial|remot[oa]|h[ií]brid[oa])$/i.test(value)):undefined;
     return {url:validatedJobUrl(raw,board),title,city,remote:spans.some(span=>/\bremot[oa]\b/i.test(textOf(span))),...(modality?{modality}:{})};
   }).filter((offer):offer is BizneoListedOffer=>offer!==null);

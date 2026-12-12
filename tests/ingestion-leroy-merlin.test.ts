@@ -26,9 +26,13 @@ test('Leroy Merlin publica solo fichas españolas con ID oficial y municipio ún
     return new Response(body,{headers:{'content-type':'text/html'}});
   }) as typeof fetch;
   const jobs=await fetchLeroyMerlinOffers(checkedAt,name=>name==='Cuenca'?city:null,fetchImpl);
-  assert.deepEqual(jobs.map(job=>job.id),['TEAMTAILOR-LEROY-111','TEAMTAILOR-LEROY-222']);
+  assert.equal(jobs.length,3);
+  assert.deepEqual(jobs.slice(1).map(job=>job.city),['Cuenca','Madrid']);
+  assert.equal(new Set(jobs.map(job=>job.id)).size,3);
+  assert.equal(jobs[1]?.sourceUrl,jobs[2]?.sourceUrl);
   assert.deepEqual(jobs[0]?.location?.point,[-2.1374,40.0704]);
   assert.equal(jobs[1]?.location,null);
+  assert.equal(jobs[2]?.location,null);
 });
 
 test('Leroy Merlin rechaza un enlace ajeno y un país que no sea España',async()=>{

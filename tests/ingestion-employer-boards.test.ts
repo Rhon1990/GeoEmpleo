@@ -92,6 +92,14 @@ test('Carrefour no confunde una región con un municipio incluido en su nombre',
   assert.equal(jobs[0]?.location,null);
 });
 
+test('Carrefour sitúa un centro con calle entre paréntesis en su municipio declarado',async()=>{
+  const html=carrefourPage(1,1,'token-alcala','ALCALA DE HENARES (Vía Complutense)',null);
+  const alcala={city:'Alcalá de Henares',province:'Madrid',region:'Comunidad de Madrid',location:{point:[-3.36,40.48] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/alcala',sourceUpdatedAt:null,note:'Municipio aproximado'}};
+  const jobs=await fetchCarrefourOffers(checkedAt,city=>city==='ALCALA DE HENARES'?alcala:null,(async()=>new Response(html,{headers:{'content-type':'text/html'}})) as typeof fetch);
+  assert.deepEqual(jobs[0]?.location?.point,[-3.36,40.48]);
+  assert.equal(jobs[0]?.province,'Madrid');
+});
+
 const lidlOffer=(postingId:string,city='Vícar')=>({
   postingId,requisitionId:postingId,title:'Cajero/a - Reponedor/a',
   location:{country:'ES',city,state:'',name:`${city} C/ Mayor 1`,type:'Point'},
@@ -470,6 +478,23 @@ test('Deloitte omite una ficha confirmada como cubierta y conserva la vigente',a
   assert.deepEqual(jobs.map(job=>job.title),['Puesto 2']);
 });
 
+test('SuccessFactors usa un municipio etiquetado en la ficha solo si el índice lo verifica',()=>{
+  const board=successFactorsBoards.find(item=>item.sourceId==='successfactors-ilunion')!;
+  const offer={url:'https://empleo.ilunion.com/job/Asturias-Puesto/1379301457/',title:'Puesto',city:'Asturias',provinceHint:null,listedDate:'',ambiguousLocation:true};
+  const detail=(place:string,label='Ubicación')=>`<meta itemprop="datePosted" content="2026-11-04"><h1>Puesto</h1><span itemprop="description"><p>${label}: ${place}</p></span>`;
+  const aviles={city:'Avilés',province:'Asturias',region:'Principado de Asturias',location:{point:[-5.92,43.56] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/aviles',sourceUpdatedAt:null,note:'Municipio aproximado'}};
+  const resolve=(city:string)=>city==='Avilés'?aviles:null;
+  const job=adaptSuccessFactorsDetail(offer,detail('Avilés'),'2026-11-04T13:00:00Z',resolve,board);
+  assert.equal(job.city,'Avilés');
+  assert.deepEqual(job.location?.point,[-5.92,43.56]);
+  const island=adaptSuccessFactorsDetail(offer,detail('Fuerteventura'),'2026-11-04T13:00:00Z',resolve,board);
+  assert.equal(island.location,null);
+  const arrecife={...aviles,city:'Arrecife',province:'Las Palmas',region:'Canarias',location:{...aviles.location,point:[-13.55,28.96] as [number,number]}};
+  const centre=adaptSuccessFactorsDetail(offer,detail('URBASER LANZAROTE (Arrecife)','Centro de trabajo'),'2026-11-04T13:00:00Z',city=>city==='Arrecife'?arrecife:null,board);
+  assert.equal(centre.city,'Arrecife');
+  assert.deepEqual(centre.location?.point,[-13.55,28.96]);
+});
+
 test('ILUNION contabiliza pero no atribuye a la marca fichas de Fundación ONCE',async()=>{
   const board:SuccessFactorsBoard={...successFactorsBoards.find(item=>item.sourceId==='successfactors-ilunion')!,pageSize:2};
   const tile=(href:string,title:string,index:number)=>`<li class="job-tile" data-row-index="${index}"><a class="jobTitle-link" href="${href}">${title}</a><div class="section-field city"><span>Población</span><div>Madrid</div></div></li>`;
@@ -590,11 +615,57 @@ test('SuccessFactors filtra países extranjeros y conserva España en ubicacione
   assert.equal(parsed.observedUrls.length,2);
 });
 
+test('SuccessFactors excluye países ajenos con códigos postales alfanuméricos',()=>{
+  const listing='<table>'
+    +'<tr class="data-row"><td><a class="jobTitle-link" href="/job/London-Data-Officer/1437534033/">London</a></td><td class="colLocation">London, GB, SE1 2AF +19 more…</td></tr>'
+    +'<tr class="data-row"><td><a class="jobTitle-link" href="/job/Raalte-Manager/1456940433/">Raalte</a></td><td class="colLocation">RAALTE, Overijssel, NL, 8102 GZ</td></tr>'
+    +'<tr class="data-row"><td><a class="jobTitle-link" href="/job/Barcelona-PMO/1448181933/">Barcelona</a></td><td class="colLocation">Barcelona, ES, 08908</td></tr>'
+    +'</table>';
+  const parsed=parseSuccessFactorsListing(listing,successFactorsBoard);
+  assert.deepEqual(parsed.offers.map(offer=>offer.title),['Barcelona']);
+  assert.equal(parsed.observedUrls.length,3);
+});
+
+test('KPMG interpreta la localidad truncada del listado con su código postal',()=>{
+  const configured={...successFactorsBoard,sourceId:'successfactors-kpmg'};
+  const listing='<table><tr class="data-row"><td><a class="jobTitle-link" href="/job/Barcelona-PMO/1448181933/">PMO IT</a></td><td class="colLocation">Barcelona L\'Hospitalet de Llob, ES, 08908</td></tr></table>';
+  const offer=parseSuccessFactorsListing(listing,configured).offers[0]!;
+  assert.equal(offer.city,"L'Hospitalet de Llobregat");
+  assert.equal(offer.provinceHint,'Barcelona');
+});
+
+test('ILUNION usa población explícita y destino laboral específico de la ficha',()=>{
+  const board={...successFactorsBoard,sourceId:'successfactors-ilunion',requireCityMentionInTitle:true};
+  const city=(name:string)=>name==='Sevilla'?{city:'Sevilla',province:'Sevilla',region:'Andalucía',location:{point:[-5.99,37.39] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/sevilla',sourceUpdatedAt:null,note:'aproximado'}}
+    :name==='AYORA'?{city:'Ayora',province:'Valencia',region:'Comunidad Valenciana',location:{point:[-1.05,39.06] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/ayora',sourceUpdatedAt:null,note:'aproximado'}}:null;
+  const seville={url:'https://jobs.example.es/job/Sevilla-Puesto/1365560357/',title:'Técnico/a Cuentas a pagar',city:'Sevilla',provinceHint:null,listedDate:'',ambiguousLocation:false};
+  const sevilleDetail='<meta itemprop="datePosted" content="2026-10-24"><h1>Técnico/a Cuentas a pagar</h1><div>POBLACIÓN: Sevilla</div><span itemprop="description"><p>Administración de cuentas.</p></span>';
+  assert.deepEqual(adaptSuccessFactorsDetail(seville,sevilleDetail,checkedAt,city,board).location?.point,[-5.99,37.39]);
+  const ayora={...seville,url:'https://jobs.example.es/job/Valencia-Ayora/1375000457/',title:'Vigilante para OBRA en AYORA',city:'Valencia'};
+  const ayoraDetail='<meta itemprop="datePosted" content="2026-10-24"><h1>Vigilante para OBRA en AYORA</h1><span itemprop="description"><p>Seleccionamos vigilantes para obra en AYORA (Valencia).</p></span>';
+  const job=adaptSuccessFactorsDetail(ayora,ayoraDetail,checkedAt,city,board);
+  assert.equal(job.city,'Ayora');
+  assert.deepEqual(job.location?.point,[-1.05,39.06]);
+});
+
 test('SuccessFactors no sitúa ofertas remotas o territoriales ambiguas',()=>{
   const listing='<table><tr class="data-row"><td><a class="jobTitle-link" href="/job/Consultor-remoto/9876543210/">Consultor/a</a></td><td class="colLocation">Madrid, Barcelona, ES</td><td class="colDate">24 oct 2026</td></tr></table>';
   const offer=parseSuccessFactorsListing(listing,successFactorsBoard).offers[0]!;
   const detail='<meta itemprop="datePosted" content="2026-10-24"><h1 id="job-title">Consultor/a</h1><span itemprop="description"><p>Trabajo remoto desde España.</p></span>';
   assert.equal(adaptSuccessFactorsDetail(offer,detail,checkedAt,resolveCity,successFactorsBoard).location,null);
+});
+
+test('SuccessFactors replica localidades españolas explícitas del listado',async()=>{
+  const listing='<table><tr class="data-row"><td><a class="jobTitle-link" href="/job/Consultor/1234567890/">Consultor/a</a></td><td class="colLocation">Madrid, Barcelona, ES</td></tr></table>';
+  const fetchImpl=(async(input:string|URL|Request)=>new Response(String(input).includes('/job/')
+    ?'<meta itemprop="datePosted" content="2026-10-24"><h1>Consultor/a</h1><span itemprop="description"><p>Trabajo en ambas sedes.</p></span>'
+    :listing,{headers:{'content-type':'text/html'}})) as typeof fetch;
+  const city=(name:string)=>name==='Madrid'?{city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',location:{point:[-3.7,40.4] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/madrid',sourceUpdatedAt:null,note:'aproximado'}}
+    :name==='Barcelona'?{city:'Barcelona',province:'Barcelona',region:'Cataluña',location:{point:[2.17,41.38] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/barcelona',sourceUpdatedAt:null,note:'aproximado'}}:null;
+  const jobs=await fetchSuccessFactorsOffers(successFactorsBoard,checkedAt,city,fetchImpl);
+  assert.deepEqual(jobs.map(job=>job.city),['Madrid','Barcelona']);
+  assert.equal(new Set(jobs.map(job=>job.id)).size,2);
+  assert.deepEqual(jobs.map(job=>job.location?.point),[[-3.7,40.4],[2.17,41.38]]);
 });
 
 test('SuccessFactors admite listado sin columna de fecha y título de ficha sin id',()=>{
@@ -749,6 +820,13 @@ test('IMAN usa el listado completo sin descargar miles de fichas',async()=>{
   const jobs=await fetchBizneoOffers(iman,checkedAt,()=>null,fetchImpl);
   assert.equal(jobs.length,2);assert.deepEqual(paths,['/jobs','/jobs']);
   assert.equal(jobs[0]!.dateKind,'observed');
+});
+
+test('Bizneo excluye localidades extranjeras explícitas de un listado español',()=>{
+  const plenergy=bizneoBoards.find(item=>item.sourceId==='bizneo-plenergy')!;
+  const listing='<div id="job-board"><a class="job-card" href="/jobs/uno"><div class="title">Oferta nacional</div><div class="details"><span>Madrid</span></div></a><a class="job-card" href="/jobs/dos"><div class="title">Oferta extranjera</div><div class="details"><span>Lisboa</span></div></a></div>';
+  const parsed=parseBizneoListing(listing,plenergy);
+  assert.deepEqual(parsed.offers.map(offer=>offer.city),['Madrid']);
 });
 
 test('IMAN detiene la captura ante un límite HTTP 429 sin publicar resultados parciales',async()=>{

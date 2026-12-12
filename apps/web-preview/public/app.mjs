@@ -335,12 +335,13 @@ function saveOfferButton(call,{showLabel=false,savedLabel='Quitar de favoritos',
 }
 
 function offerDistanceLabel(call) {
+  if(call.location?.precision==='region')return 'Ver provincia';
   const distance=distanceKm(origin,call.location?.point);
   return Number.isFinite(distance)?`≈ ${new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(distance)} km de tu zona`:'Abrir ubicación';
 }
 
 function offerMapLink(call,{className='',compact=false}={}) {
-  const mapQuery=call.location?.point?.slice().reverse().join(',')??`${call.city}, ${call.province}, España`;
+  const mapQuery=call.location?.precision==='region'?`Provincia de ${call.province}, España`:call.location?.point?.slice().reverse().join(',')??`${call.city}, ${call.province}, España`;
   const label=offerDistanceLabel(call);
   const link=externalLink(undefined,`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`,className);
   link.append(materialIcon('location-icon'));
@@ -558,8 +559,8 @@ function card(call) {
   const locationLine = element('p', `${call.city}, ${call.province}`, 'location-line');
   const tags = element('div', undefined, 'job-meta');
   tags.append(element('span',placesLabel(call), 'meta-tag'), element('span',call.categoryLabel,'meta-tag'), element('span',call.kind==='public_call'?'Turno libre':call.source,'meta-tag'));
-  tags.append(element('span',call.location?.precision==='employer_declared'?'Punto del anunciante':call.location?'Ubicación municipal':'Ubicación sin verificar','meta-tag'));
-  if (origin) {
+  tags.append(element('span',call.location?.precision==='employer_declared'?'Punto del anunciante':call.location?.precision==='region'?'Referencia provincial':call.location?'Ubicación municipal':'Ubicación sin verificar','meta-tag'));
+  if (origin&&call.location?.precision!=='region') {
     const distance = distanceKm(origin,call.location?.point);
     if (Number.isFinite(distance)) tags.append(element('span',`≈ ${new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(distance)} km de tu zona`,'distance-tag'));
   }
