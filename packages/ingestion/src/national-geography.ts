@@ -6,7 +6,7 @@ import { approximateMunicipalNote } from './connectors/shared.ts';
 import type { CityResolver } from './connectors/bizneo.ts';
 
 const gunzipAsync = promisify(gunzip);
-const postponedArticles = new Set(['a', 'as', 'el', 'la', 'los', 'las', 'o', 'os']);
+const postponedArticles = new Set(['a', 'as', 'el', 'la', 'los', 'las', "l'", 'les', 'o', 'os']);
 
 export interface SpanishProvince {
   readonly name: string;
@@ -39,11 +39,16 @@ function normalizePart(value: string): string {
     .toLocaleLowerCase('es-ES')
     .trim()
     .replace(/\s+/g, ' ');
+  const parenthesizedArticle = /^(.+?)\s*\((l'|la|las|los|el|les|o|os|as|a)\)$/.exec(normalized);
+  if (parenthesizedArticle) {
+    const [, name, article] = parenthesizedArticle;
+    return `${article}${article === "l'" ? '' : ' '}${name}`;
+  }
   const comma = normalized.lastIndexOf(',');
   if (comma < 0) return normalized;
   const name = normalized.slice(0, comma).trim();
   const article = normalized.slice(comma + 1).trim();
-  return name && postponedArticles.has(article) ? `${article} ${name}` : normalized;
+  return name && postponedArticles.has(article) ? `${article}${article === "l'" ? '' : ' '}${name}` : normalized;
 }
 
 function variants(value: string): Set<string> {
@@ -252,8 +257,9 @@ export function createNationalCityResolver(places:readonly NationalGazetteerPlac
     if(matches.size===0) for(const variant of variants(city)) for(const [id,place] of aliases.get(variant)??[]) matches.set(id,place);
     const hintedProvince=provinceHint?canonicalSpanishProvince(provinceHint):null;
     const candidates=[...matches.values()].filter(place=>!hintedProvince||canonicalSpanishProvince(place.province)?.name===hintedProvince.name);
-    if(candidates.length!==1) return null;
-    const place=candidates[0]!;
+    const municipalNames=candidates.filter(place=>normalizePart(place.name)===normalizePart(city)&&normalizePart(place.municipality)===normalizePart(city));
+    const place=candidates.length===1?candidates[0]:municipalNames.length===1?municipalNames[0]:null;
+    if(!place)return null;
     const province=canonicalSpanishProvince(place.province);
     if(!province) return null;
     return {city:place.name,province:province.name,region:province.region,

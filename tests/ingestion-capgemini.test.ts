@@ -43,3 +43,17 @@ test('Capgemini rechaza capturas incompletas, extranjeras o con enlaces no ofici
   await assert.rejects(()=>fetchCapgeminiOffers(checkedAt,resolveCity,response({count:1,data:[row({country_code:'pt-pt'})],timed_out:false,total:1})),/España/);
   await assert.rejects(()=>fetchCapgeminiOffers(checkedAt,resolveCity,response({count:1,data:[row({apply_job_url:'https://evil.test/job/1/'})],timed_out:false,total:1})),/URL/);
 });
+
+test('Capgemini conserva la ciudad indicada aunque FlexAbroad sea un beneficio genérico',async()=>{
+  const response=(async()=>new Response(JSON.stringify({count:1,total:1,timed_out:null,data:[row({location:'Madrid',description:'<p>FlexAbroad: posibilidad de trabajar en remoto desde otro país durante 45 días.</p>'})]}),{headers:{'content-type':'application/json'}})) as typeof fetch;
+  const [job]=await fetchCapgeminiOffers(checkedAt,resolveCity,response);
+  assert.deepEqual(job?.location?.point,[-3.7,40.4]);
+  assert.equal(job?.regime,'Oferta de empleo');
+});
+
+test('Capgemini no fija un punto cuando la ficha declara modalidad de trabajo remota',async()=>{
+  const response=(async()=>new Response(JSON.stringify({count:1,total:1,timed_out:null,data:[row({description:'<p>Modalidad de trabajo: Remoto desde España.</p>'})]}),{headers:{'content-type':'application/json'}})) as typeof fetch;
+  const [job]=await fetchCapgeminiOffers(checkedAt,resolveCity,response);
+  assert.equal(job?.location,null);
+  assert.equal(job?.regime,'Remoto');
+});

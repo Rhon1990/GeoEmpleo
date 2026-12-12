@@ -32,7 +32,8 @@ function adaptOffer(input:unknown,checkedAt:string,resolveCity:CityResolver):Pub
   const publishedParagraphs=htmlToParagraphs(description);
   const {url,id}=canonicalOfferUrl(offer.apply_job_url);
   const locations=city.split(',').map(value=>value.trim()).filter(Boolean);
-  const remote=/\b(remot[oa]|teletrabajo|remote)\b/iu.test(`${title} ${description}`);
+  const remote=/\b(remot[oa]|teletrabajo|remote)\b/iu.test(`${title} ${city}`)
+    || /\b(?:modalidad\s+de\s+trabajo\s*:\s*|100\s*%\s*(?:en\s+)?|totalmente\s+|completamente\s+|exclusivamente\s+)(?:remot[oa]|remote|teletrabajo)\b/iu.test(publishedParagraphs.join(' '));
   const resolved=!remote&&locations.length===1?resolveCity(locations[0]!):null;
   const location=resolved?.location?{...resolved.location,note:approximateMunicipalNote}:null;
   return {

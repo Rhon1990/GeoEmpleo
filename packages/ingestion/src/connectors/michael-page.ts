@@ -94,8 +94,10 @@ function adaptOffer(offer:MichaelPageOffer,checkedAt:string,resolveCity:CityReso
  if(/^Espa(?:ña|na)$/i.test(parts.at(-1)??'')) parts.pop();
  const multiple=/[;/]|\s+(?:y|o)\s+/i.test(offer.location);
  const province=!multiple&&parts.length===2?canonicalSpanishProvince(parts[1]!):null;
- const resolved=!multiple&&parts.length===1?resolveCity(parts[0]!):province?resolveCity(parts[0]!,province.name):null;
- const coherent=resolved!==null&&(province===null||resolved.province===province.name);
+ const cityLabel=parts.length===1?/^(.+?) ciudad$/i.exec(parts[0]!):null;
+ const cityProvince=cityLabel?canonicalSpanishProvince(cityLabel[1]!):null;
+ const resolved=!multiple&&parts.length===1?resolveCity(cityProvince?cityLabel![1]!:parts[0]!):province?resolveCity(parts[0]!,province.name):null;
+ const coherent=resolved!==null&&(province===null||resolved.province===province.name)&&(cityProvince===null||resolved.province===cityProvince.name);
  return {
   kind:'job',sourceId:'michael-page-oficial',source:'Michael Page · intermediaria',id:`MICHAEL-PAGE-${offer.id}`,
   title:offer.title,employer:'Michael Page (intermediaria)',city:coherent&&resolved?resolved.city:offer.location,
