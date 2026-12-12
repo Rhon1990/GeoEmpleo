@@ -1,0 +1,29 @@
+name: Diagnosticar acceso Bizneo
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Comprobar listados oficiales sin capturar fichas
+        run: |
+          node --input-type=module <<'JS'
+          for (const [source,url] of [
+            ['faster','https://jobs.faster.es/jobs'],
+            ['grupo-an','https://empleo.grupoan.com/jobs'],
+          ]) {
+            try {
+              const response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(12000)});
+              console.log(JSON.stringify({source,client:'node',status:response.status,contentType:response.headers.get('content-type'),retryAfter:response.headers.get('retry-after'),challenge:response.headers.get('cf-mitigated')}));
+              await response.body?.cancel();
+            } catch(error) { console.log(JSON.stringify({source,client:'node',error:error.name,cause:error.cause?.code??null})); }
+          }
+          JS
+          for source in jobs.faster.es empleo.grupoan.com; do
+            curl --silent --show-error --max-time 12 --output /dev/null --dump-header - "https://$source/jobs" \
+              | grep -Ei '^(HTTP/|content-type:|retry-after:|cf-mitigated:)' || true
+          done
