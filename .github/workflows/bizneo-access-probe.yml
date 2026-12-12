@@ -9,6 +9,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: npm ci
       - name: Comprobar listados oficiales sin capturar fichas
         run: |
           node --input-type=module <<'JS'
@@ -27,3 +28,21 @@ jobs:
             curl --silent --show-error --max-time 12 --output /dev/null --dump-header - "https://$source/jobs" \
               | grep -Ei '^(HTTP/|content-type:|retry-after:|cf-mitigated:)' || true
           done
+      - name: Localizar la petición limitada en ambos conectores
+        run: |
+          node --input-type=module <<'JS'
+          import {bizneoBoards,fetchBizneoOffers} from './packages/ingestion/src/connectors/bizneo.ts';
+          for(const sourceId of ['bizneo-faster','bizneo-grupo-an']){
+            const board=bizneoBoards.find(item=>item.sourceId===sourceId);
+            let count=0;
+            const monitoredFetch=async(input,init)=>{
+              const url=new URL(String(input));
+              const stage=url.pathname==='/jobs'?'listing':'detail';
+              const response=await fetch(input,init);count++;
+              if(response.status!==200)console.log(JSON.stringify({sourceId,stage,page:url.searchParams.get('page'),request:count,status:response.status,retryAfter:response.headers.get('retry-after'),challenge:response.headers.get('cf-mitigated')}));
+              return response;
+            };
+            try{const offers=await fetchBizneoOffers(board,new Date().toISOString(),()=>null,monitoredFetch);console.log(JSON.stringify({sourceId,received:offers.length,requests:count}));}
+            catch(error){console.log(JSON.stringify({sourceId,error:error.message,requests:count}));}
+          }
+          JS
