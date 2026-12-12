@@ -111,3 +111,7 @@ Accenture `14315454` se replica en tres entradas, una para cada provincia que el
 Se mantuvieron las etiquetas explícitas de centros o poblaciones cuando aportan una localidad inequívoca, por ejemplo `ALCALA DE HENARES (Vía Complutense)` en Carrefour. No se asigna punto a ubicaciones ambiguas o genéricas. Un barrido de `city` en esta copia no encontró los nombres extranjeros exactos London, Londres, Paris, París o Lisboa; esto no acredita por sí solo la ausencia de cualquier oferta extranjera.
 
 La vista web local `http://127.0.0.1:4310/` muestra el mapa y la ficha de Murcia con la advertencia de precisión provincial. Permanecen 2.139 ofertas sin punto; las fuentes con más casos son Michael Page (265), Manpower (189), Meliá (169), Randstad (141), Adecco (134), Temporing (134), Carrefour (99) e IMAN (99). Siguen pendientes los diez fallos de fuente del recorrido completo anterior. La nueva copia y los cambios de código no se han publicado en producción.
+
+## Recaptura de Valencia en Randstad — 12/12/2026
+
+Tras ajustar Randstad para mantener la localidad oficial también cuando la modalidad es teletrabajo, se recapturó solo esa fuente con estado `success` (`checkedAt=2026-12-12T21:47:45.489Z`): 6.290 recibidas y 6.196 con punto. La copia local quedó en 31.993 ofertas, 29.901 con punto y 2.092 sin punto, todas con ID único. `3030487` y `3023217` aparecen en Valencia, Valencia con punto municipal y modalidad remota. Esta actualización local de una fuente no sustituye el recorrido completo ni se publicó en producción.

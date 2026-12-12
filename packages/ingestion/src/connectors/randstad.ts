@@ -122,7 +122,7 @@ function adaptRandstadApiOffer(offer:RandstadApiOffer,checkedAt:string,resolveCi
     city:resolved?.city??city,province:province.name,region:province.region,
     category:'otros',categoryLabel:'Otros',regime:remote?'Remoto':hybrid?'Híbrido':'Oferta de empleo',places:null,
     employmentHints:{modality,schedule:schedule?`Jornada ${schedule.toLocaleLowerCase('es')}`:'',contract},paragraphs:description,sourceUrl:url,publishedAt,checkedAt,closingDate:null,salary:null,
-    applicationRegistration:'external_required',selection:null,location:remote?null:resolved?.location??null};
+    applicationRegistration:'external_required',selection:null,location:resolved?.location??null};
 }
 
 async function fetchApiPage(page:number,fetchImpl:typeof fetch):Promise<unknown> {
