@@ -78,4 +78,26 @@ Catálogo público completo `checkedAt=2026-12-12T09:11:16.430Z`: 31.520 fichas;
 
 ## Alcance de la corrección
 
-Los cambios de código se limitan al índice geográfico compartido y a los conectores Michael Page y Capgemini. No se han reescrito las 4.219 fichas ni se han añadido consultas masivas a fichas individuales: el catálogo publicado y la vista de prueba conservan sus coordenadas originales. Una nueva ejecución de captura permitirá medir cuántas ofertas vigentes recuperan punto y cuáles requieren correcciones específicas por fuente.
+Los cambios de código se limitan al índice geográfico compartido y a los conectores Michael Page y Capgemini. No se han reescrito artificialmente las 4.219 fichas ni se han añadido consultas masivas a fichas individuales: el catálogo publicado conserva sus coordenadas originales. La captura de prueba posterior mide cuántas ofertas vigentes recuperan punto en las cuatro fuentes afectadas.
+
+## Captura de comprobación posterior — 12/12/2026
+
+La captura aislada de las cuatro fuentes afectadas (`checkedAt=2026-12-12T10:15:59.201Z`) terminó con estado `success`, 31.598 registros y 31.594 ofertas. El validador confirmó IDs únicos. El catálogo de prueba pasó de 4.219 a 3.331 ofertas sin punto; las otras 21.880 fichas, ajenas a estas cuatro fuentes, permanecieron idénticas. El resultado no es una ingesta completa de las 59 fuentes ni una publicación.
+
+| Fuente | Sin punto antes | Sin punto después | Diferencia |
+|---|---:|---:|---:|
+| Carrefour | 167 | 107 | -60 |
+| Randstad | 462 | 141 | -321 |
+| Michael Page | 735 | 266 | -469 |
+| Capgemini | 44 | 6 | -38 |
+| **Catálogo de prueba** | **4.219** | **3.331** | **-888** |
+
+La reconciliación de Carrefour cambió los IDs de sus fichas entre capturas; por eso su mejora se mide por el agregado de la fuente y no como transición por ID. Para Randstad, Michael Page y Capgemini, 828 fichas conservan ID y recuperaron punto, sin ninguna transición de punto a ausencia de punto. La ficha de Randstad `3030481` quedó en L'Hospitalet de Llobregat y la de Capgemini `1398146633` en Sevilla. Michael Page `JN-122026-7162841` conserva «País Vasco» sin punto municipal.
+
+## Recorrido de todas las fuentes activas — 12/12/2026
+
+Sobre la copia de prueba anterior se ejecutó el runner completo (`checkedAt=2026-12-12T10:27:15.134Z`). Terminó en 1.739 segundos con estado `partial`: 58 de 68 fuentes capturadas y 10 pendientes. El validador confirmó 31.737 registros, de ellos 31.733 ofertas con IDs únicos. Las ofertas sin punto pasaron de 4.219 en el catálogo público inicial a 2.875 en esta copia; la diferencia neta es 1.344. La vista local `http://127.0.0.1:4313/?withoutLocation=1` muestra ese resultado. No se publicó en producción.
+
+Pendientes: SEF Murcia, Lanbide y Vithas por conexión; Burger King por HTTP 404; Telepizza, Covirán, ISS, IMAN y Faster por HTTP 429; Leroy Merlin por timeout. El runner conservó sus fichas previas. En el resultado permanecen sin punto, entre otras, 418 de IMAN, 265 de Michael Page, 208 de ILUNION, 193 de Adecco, 189 de Manpower y 169 de Meliá. Estas cantidades corresponden al catálogo de prueba, no a una nueva captura satisfactoria de cada fuente.
+
+La comparación por ID con la captura selectiva detectó 491 fichas que ganaron punto y tres que lo perdieron: Manpower `772429` y `768565` quedaron con «España» porque la nueva respuesta masiva omitió sus localidades, y Temporing `8787461` pasó a «Ubicación por verificar». No se conservaron automáticamente puntos anteriores que la fuente dejó de acreditar; esos tres casos requieren revisión del dato de origen antes de corregirlos.
