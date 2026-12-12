@@ -4,7 +4,7 @@ import {searchCalls,groupSimilarOffers} from './catalog.mjs?v=20261212-without-l
 import {distanceKm} from './geography.mjs';
 import {createGoogleMap,MapLibraryLoadError,markerGroups} from './google-map.mjs?v=20261206-map-loader-retry';
 import {createMapLoadingState,tryMapModuleReload,resetMapModuleReload} from './map-loading.mjs?v=20261206-map-module-recovery-2';
-import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,setBrandImageFallback} from './presentation.mjs?v=20261204-visible-count';
+import {cardVisualTheme,detailBadge,employerBrand,formatDate as date,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummaryForView,setBrandImageFallback} from './presentation.mjs?v=20261204-visible-count';
 import {locateOnce,createSearchIntentTracker,createViewportSearch,hasActiveSearchFilters,activeAdvancedFilterCount,originSearchTransition,clearOriginTransition,resolveSearchBounds,searchGeography,updateMapWithoutLosingJobs,visibleMapJobs} from './map-search.mjs?v=20261212-without-location';
 import {requestPassiveLocation,requestLocationWithPermission,locationFeedbackMessage,shouldSimulateLocationUnavailable} from './location-permission.mjs?v=20261201-recovery-ux';
 import {installMapActionHints} from './map-action-hints.mjs?v=20261124-long-press-hints';
@@ -649,12 +649,12 @@ function render() {
   renderMobileOfferCarousel(mapController?mapResults:[]);
   todayButton.hidden=!todayOnly&&todayCount(page,geography)===0;
   todayButton.setAttribute('aria-pressed',String(todayOnly));
-  const countPresentation=resultCountPresentation(mapController&&page?{...page,total:mapResults.length}:page,{hasBounds:Boolean(searchBounds),radiusKm:geography.radiusKm,radiusCount:mapResults.length});
+  const countPresentation=resultCountPresentation(!withoutLocation&&mapController&&page?{...page,total:mapResults.length}:page,{hasBounds:Boolean(searchBounds),radiusKm:geography.radiusKm,radiusCount:mapResults.length,withoutLocation});
   const todayVisibleCount=geography.radiusKm!==null?mapResults.length:page?.total??0;
-  document.querySelector('#result-count').textContent=withoutLocation?`${(page?.total??0).toLocaleString('es-ES')} ${(page?.total??0)===1?'oferta':'ofertas'} sin punto en el mapa`:todayOnly?`${todayVisibleCount.toLocaleString('es-ES')} ${todayVisibleCount===1?'oferta':'ofertas'} del día ${searchBounds?'en esta zona':'en tu búsqueda'}`:countPresentation.title;
-  document.querySelector('#result-scope').textContent=withoutLocation?'Estas ofertas no tienen coordenadas para mostrarse en el mapa. Puedes abrir cada anuncio en su fuente.':todayOnly?'Publicadas o detectadas hoy':countPresentation.scope;
-  const summary=resultSummary(mapController?mapResults:results);
-  document.querySelector('#result-summary').textContent=results.length===0?'':withoutLocation?`Mostrando ${results.length} de ${(page?.total??results.length).toLocaleString('es-ES')} ofertas en tarjetas`:todayOnly?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:summary;
+  document.querySelector('#result-count').textContent=todayOnly&&!withoutLocation?`${todayVisibleCount.toLocaleString('es-ES')} ${todayVisibleCount===1?'oferta':'ofertas'} del día ${searchBounds?'en esta zona':'en tu búsqueda'}`:countPresentation.title;
+  document.querySelector('#result-scope').textContent=todayOnly&&!withoutLocation?'Publicadas o detectadas hoy':countPresentation.scope;
+  const summary=resultSummaryForView(results,mapResults,{withoutLocation,mapAvailable:Boolean(mapController)});
+  document.querySelector('#result-summary').textContent=results.length===0?'':todayOnly&&!withoutLocation?`Mostrando ${Math.min(results.length,300)} de ${todayVisibleCount} ofertas de hoy en tarjetas · El mapa muestra sus puntos`:summary;
   const filtersActive=hasActiveSearchFilters({query:query.value,territory:location.value,category,employer,...employmentFilters,radius:radiusInput.value,originSource,todayOnly,withoutLocation});
   workspace.dataset.withoutLocation=String(withoutLocation);
   withoutLocationToggle.setAttribute('aria-pressed',String(withoutLocation));

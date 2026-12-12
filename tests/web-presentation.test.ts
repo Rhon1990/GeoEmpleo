@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cardVisualTheme,detailBadge,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary} from '../apps/web-preview/public/presentation.mjs';
+import {cardVisualTheme,detailBadge,formatDateTime,offerAgeWarning,offerDates,placesLabel,jobPresentation,resultCountPresentation,resultSummary,resultSummaryForView} from '../apps/web-preview/public/presentation.mjs';
 
 test('Michael Page identifica sus datos como resumen factual propio',()=>{
  const view=jobPresentation({kind:'job',sourceId:'michael-page-oficial',source:'Michael Page · intermediaria'});
@@ -89,6 +89,20 @@ test('el radio muestra el resultado cercano y conserva el total nacional como co
  assert.equal(result.title,'0 ofertas reales a 5 km en la zona visible');
  assert.match(result.scope,/30\.029 ofertas en total/);
  assert.doesNotMatch(result.scope,/17\.972 en la zona visible/);
+});
+test('el filtro sin punto conserva el resumen del catálogo bajo su propio titular',()=>{
+ const page={inventoryTotal:31733,inventoryMappedTotal:28858,catalogTotal:2875,catalogMappedTotal:0,total:2875};
+ assert.deepEqual(resultCountPresentation(page,{withoutLocation:true}),{
+  title:'2.875 ofertas sin punto en el mapa',
+  scope:'31.733 ofertas en total · 28.858 con ubicación verificable · 2.875 sin punto en el mapa',
+ });
+ assert.equal(resultSummary([{places:2},{places:null}]),'2 plazas indicadas · 1 oferta sin cifra de plazas');
+});
+test('el resumen sin punto usa las tarjetas de lista aunque el mapa ya esté cargado',()=>{
+ const listJobs=[{places:2},{places:null}];
+ const mapJobs=[{places:7}];
+ assert.equal(resultSummaryForView(listJobs,mapJobs,{withoutLocation:true,mapAvailable:true}),'2 plazas indicadas · 1 oferta sin cifra de plazas');
+ assert.equal(resultSummaryForView(listJobs,mapJobs,{withoutLocation:false,mapAvailable:true}),'7 plazas indicadas');
 });
 test('presenta ofertas directas sin inventar un enlace externo ni degradar salario y ubicación',()=>{
  const direct={kind:'job',sourceId:'direct-employer',source:'Anunciante en GeoEmpleo360',salary:{minMinor:150000,maxMinor:170000,currency:'EUR',period:'month',basis:'gross',paymentsPerYear:14},location:{precision:'employer_declared'}};

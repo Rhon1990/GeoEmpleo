@@ -103,8 +103,11 @@ export function resultSummary(results) {
  const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
  return `${format(known)} plazas indicadas${unknown?` · ${format(unknown)} ${unknown===1?'oferta sin cifra de plazas':'ofertas sin cifra de plazas'}`:''}`;
 }
-/** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,inventoryTotal?:number,inventoryMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null}} [options] */
-export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radiusCount=null}={}) {
+export function resultSummaryForView(results,mapResults,{withoutLocation=false,mapAvailable=false}={}) {
+ return resultSummary(withoutLocation||!mapAvailable?results:mapResults);
+}
+/** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,inventoryTotal?:number,inventoryMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null,withoutLocation?:boolean}} [options] */
+export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radiusCount=null,withoutLocation=false}={}) {
  if(!page)return {title:'Cargando oportunidades…',scope:''};
  const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
  const total=page.catalogTotal??page.total;
@@ -112,6 +115,10 @@ export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radi
  const inventoryMapped=page.inventoryMappedTotal??page.catalogMappedTotal??page.mapJobs?.length??0;
  const inventoryUnmapped=Math.max(0,inventoryTotal-inventoryMapped);
  const totalLabel=`${format(inventoryTotal)} ${inventoryTotal===1?'oferta':'ofertas'} en total`;
+ if(withoutLocation) {
+  const parts=[totalLabel,`${format(inventoryMapped)} con ubicación verificable`,`${format(inventoryUnmapped)} sin punto en el mapa`];
+  return {title:`${format(page.total)} ${page.total===1?'oferta':'ofertas'} sin punto en el mapa`,scope:parts.join(' · ')};
+ }
  if(radiusKm!==null&&radiusCount!==null) {
   const title=`${format(radiusCount)} ${radiusCount===1?'oferta real':'ofertas reales'} a ${format(radiusKm)} km${hasBounds?' en la zona visible':''}`;
   const parts=[totalLabel,`${format(inventoryMapped)} con ubicación verificable`];
