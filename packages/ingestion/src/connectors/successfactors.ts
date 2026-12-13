@@ -6,6 +6,7 @@ import type { CityResolver } from './bizneo.ts';
 import { approximateMunicipalNote } from './shared.ts';
 import { attribute, descendants, documentOf, hasClass, innerHtml, textOf } from './html-dom.ts';
 import {replicateJobAtLocations} from './location-replicas.ts';
+import {resolveLocationFields} from './location-fields.ts';
 
 export interface SuccessFactorsBoard {
   readonly sourceId:string;
@@ -170,17 +171,12 @@ export function adaptSuccessFactorsDetail(
   const remote=/\b(remot[oa]|teletrabajo|remote)\b/i.test(
     `${offer.city} ${offer.title} ${board.remoteFromDescription===false?'':paragraphs.join(' ')}`,
   );
-  const population=board.sourceId==='successfactors-ilunion'
-    ?descendants(document,element=>/^POBLACI[ÓO]N\s*:\s*[^:]{1,60}$/iu.test(textOf(element)))
-      .map(element=>/^POBLACI[ÓO]N\s*:\s*(.+)$/iu.exec(textOf(element))?.[1]?.trim())
-      .find(value=>value?.toLocaleLowerCase('es-ES')===offer.city.toLocaleLowerCase('es-ES')):null;
   const namedWorkplace=board.sourceId==='successfactors-ilunion'
     ?paragraphs.flatMap(paragraph=>[...paragraph.matchAll(/\ben\s+([\p{Lu}][\p{Lu}\s'-]{1,45})\s*\(([^)]+)\)/gu)])
       .map(match=>({city:match[1]!.trim(),province:canonicalSpanishProvince(match[2]!.trim())}))
       .find(value=>value.province&&cityMentionedInTitle(value.city,offer.title)):null;
   const workplace=namedWorkplace&&resolveCity(namedWorkplace.city,namedWorkplace.province!.name);
-  const labelledPlace=paragraphs.map(paragraph=>
-    /^\s*(?:Ubicaci[oó]n|Localizaci[oó]n)\s*:\s*([^.(]+)/iu.exec(paragraph)?.[1]?.trim()??
+  const labelledPlace=resolveLocationFields(document,resolveCity)[0]??paragraphs.map(paragraph=>
     /^\s*Centro de trabajo\s*:\s*[^()]{1,90}\(([^()]{1,60})\)/iu.exec(paragraph)?.[1]?.trim())
     .filter((value):value is string=>Boolean(value))
     .map(value=>{
@@ -189,9 +185,8 @@ export function adaptSuccessFactorsDetail(
       return city&&!rest.length&&(!provinceName||province)?resolveCity(city,province?.name):null;
     }).find(Boolean);
   const city=labelledPlace?.city??workplace?.city??offer.city;
-  const eligibleCity=!board.requireCityMentionInTitle||cityMentionedInTitle(city,offer.title)||Boolean(population)||Boolean(labelledPlace);
-  const resolved=labelledPlace??(!offer.ambiguousLocation&&eligibleCity?workplace??resolveCity(city,offer.provinceHint??undefined):null);
-  const hintedProvince=offer.provinceHint?canonicalSpanishProvince(offer.provinceHint):canonicalSpanishProvince(city);
+  const resolved=labelledPlace??(!offer.ambiguousLocation?workplace??resolveCity(city,offer.provinceHint??undefined):null);
+  const hintedProvince=labelledPlace?canonicalSpanishProvince(labelledPlace.province):offer.provinceHint?canonicalSpanishProvince(offer.provinceHint):canonicalSpanishProvince(city);
   const coherentProvince=!hintedProvince||hintedProvince.name===resolved?.province;
   const verified=coherentProvince?resolved:null;
   const location=verified?.location?{
@@ -274,6 +269,8 @@ export async function fetchSuccessFactorsOffers(
       if(board.skipVerifiedClosed&&isVerifiedClosedDetail(html)) return null;
       if(board.skipEmptyDescription&&isVerifiedEmptyDescription(html)) return null;
       const job=adaptSuccessFactorsDetail(offer,html,checkedAt,resolveCity,board);
+      const fieldLocations=resolveLocationFields(documentOf(html),resolveCity);
+      if(fieldLocations.length>1)return replicateJobAtLocations(job,fieldLocations.map(place=>({city:place.city,provinceHint:place.province})),resolveCity);
       if(!offer.listedLocations)return [job];
       const locations=offer.listedLocations.filter(city=>resolveCity(city));
       return locations.length?replicateJobAtLocations(job,locations.map(city=>({city})),resolveCity):[job];

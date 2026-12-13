@@ -4,6 +4,16 @@ export function isPoint(point) {
     && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90;
 }
 
+export function isGenericLocation(value) {
+  if(typeof value!=='string')return false;
+  const city=value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  return !city||/^(?:espana|spain|es|toda espana|todo el territorio nacional|ambito nacional|nacional|sin (?:ubicacion|localidad)(?: (?:indicada|verificada|especificada))?|sin verificar|sin especificar|no (?:indicad[oa]|especificad[oa])|ubicacion (?:no indicada|por verificar)|varias (?:ubicaciones|localidades)|multiple locations|various locations|remot[oa]|remote|teletrabajo|worldwide|anywhere(?: globally)?|global|europa|europe)(?: (?:remot[oa]|remote|teletrabajo))?$/u.test(city);
+}
+
+export function hasMapLocation(call) {
+  return !isGenericLocation(call.city)&&isPoint(call.location?.point);
+}
+
 /** Distancia esférica en km; puntos [longitud, latitud]. */
 export function distanceKm(from, to) {
   if (!isPoint(from) || !isPoint(to)) return Infinity;
@@ -16,7 +26,7 @@ export function distanceKm(from, to) {
 
 /** @param {{location?:{point?:number[]|null}}} call @param {{origin?:number[]|null,radiusKm?:number|null,bounds?:number[]|null}} filters */
 export function matchesGeography(call, filters = {}) {
-  const point = call.location?.point;
+  const point = hasMapLocation(call)?call.location.point:null;
   if (filters.radiusKm != null) {
     if (call.location?.precision === 'region') return false;
     if (!isPoint(filters.origin) || !isPoint(point) || !Number.isFinite(filters.radiusKm) || filters.radiusKm < 0) return false;

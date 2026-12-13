@@ -115,3 +115,22 @@ La vista web local `http://127.0.0.1:4310/` muestra el mapa y la ficha de Murcia
 ## Recaptura de Valencia en Randstad — 12/12/2026
 
 Tras ajustar Randstad para mantener la localidad oficial también cuando la modalidad es teletrabajo, se recapturó solo esa fuente con estado `success` (`checkedAt=2026-12-12T21:47:45.489Z`): 6.290 recibidas y 6.196 con punto. La copia local quedó en 31.993 ofertas, 29.901 con punto y 2.092 sin punto, todas con ID único. `3030487` y `3023217` aparecen en Valencia, Valencia con punto municipal y modalidad remota. Esta actualización local de una fuente no sustituye el recorrido completo ni se publicó en producción.
+
+## Campos de ubicación y otras empresas — 13/12/2026
+
+La pasada general provisional que asignó 354 puntos desde el catálogo guardado fue retirada: omitía las restricciones de origen de cada conector. El usuario precisó después que se debe usar el campo de ubicación publicado, sin exigir que aparezca en el título. El lector compartido de Bizneo y SuccessFactors reconoce etiquetas españolas e inglesas y texto asociado al icono de mapa; excluye menú, cabecera, pie y texto narrativo sin etiqueta. Leroy Merlin toma la localidad estructurada de la ficha y las sedes explícitas se replican conservando la URL.
+
+La copia temporal anterior dejó de estar disponible. Se reconstruyó una base desde el catálogo público (`checkedAt=2026-12-13T04:47:00.807Z`), con 31.240 ofertas y 4.203 sin punto, distribuidas en 64 fuentes. La recaptura local (`checkedAt=2026-12-13T08:36:58.335Z`) terminó `partial`:
+
+| Fuente | Ofertas antes | Sin punto antes | Ofertas después | Sin punto después |
+|---|---:|---:|---:|---:|
+| Leroy Merlin | 271 | 58 | 311 | 20 |
+| Meliá | 236 | 179 | 236 | 69 |
+| Telepizza | 108 | 17 | 108 | 2 |
+| Faster | 221 | 23 | 221 | 23 |
+
+Faster falló con `source_network_error` después de un HTTP 429 con espera; se conservaron sus ofertas anteriores. Las otras tres fuentes se capturaron por completo. La copia local resultante tiene 31.280 ofertas, 27.240 con punto y 4.040 sin punto, con IDs únicos. Ejemplos: Alcobendas y Girona (Leroy Merlin), Valencia y Alicante (Meliá), Carballo y Coria del Río (Telepizza). Los cambios de volumen incluyen sedes replicadas y nuevas ofertas, por lo que la diferencia agregada no representa solo transiciones por ID.
+
+La ficha directa de Gi Group `104933` redirigió a un listado sin `JobPosting`: el adaptador rechazó la respuesta en vez de actualizar la oferta con datos de otro puesto. Este caso requiere comprobar vigencia y captura de la fuente. Estos resultados no son una recaptura completa de las 64 fuentes ni una publicación en producción.
+
+Después de aplicar la exclusión explícita de ubicaciones genéricas, se retiraron tres puntos antiguos de la copia local. El resultado guardado en `var/ingestion/location-fields-preview.json` tiene 31.280 ofertas, 27.237 con punto y 4.043 sin punto. El mapa y el filtro sin punto también aplican esa regla sobre datos anteriores. La suite Node completa pasó 890 pruebas; TypeScript y OpenAPI pasaron.

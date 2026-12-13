@@ -34,6 +34,12 @@ test('prefiere el nombre oficial de Calahorra frente a alias de otras localidade
   assert.deepEqual(result?.location?.point, [-1.96521, 42.30506]);
 });
 
+test('España no se geocodifica como una localidad homónima del nomenclátor',async()=>{
+  const gazetteer=await loadNationalGazetteer(gazetteerUrl);
+  assert.equal(createNationalCityResolver(gazetteer.places)('España'),null);
+  assert.equal(createNationalPlaceResolver(gazetteer.places)('España','Ceuta'),null);
+});
+
 test('prefiere el municipio homónimo frente a un barrio de otra provincia sin pista provincial', async () => {
   const gazetteer = await loadNationalGazetteer(gazetteerUrl);
   const resolveCity = createNationalCityResolver(gazetteer.places);

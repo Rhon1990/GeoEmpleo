@@ -539,11 +539,11 @@ test('Bizneo publica solo fichas del dominio verificado y geolocaliza un municip
   assert.match(job.paragraphs.join(' '),/repostaje/);
 });
 
-test('Bizneo rechaza enlaces externos y no sitúa anuncios remotos', () => {
+test('Bizneo rechaza enlaces externos y conserva la localidad declarada también en remoto', () => {
   assert.throws(()=>parseBizneoListing('<div id="job-board"><a class="job-card" href="https://evil.test/jobs/falso"><div class="title">Falso</div><div class="details"><span>Vícar</span></div></a></div>',board));
   const parsed = parseBizneoListing('<div id="job-board"><a class="job-card" href="https://empleo.plenergy.es/jobs/remoto"><div class="title">Atención</div><div class="details"><span>Vícar</span><span>Remoto</span></div></a></div>',board);
   const job = adaptBizneoDetail(parsed.offers[0]!, '<h1>Atención</h1><div class="general-content"><p>Atención telefónica.</p></div>', checkedAt, resolveCity, board);
-  assert.equal(job.location,null);
+  assert.deepEqual(job.location?.point,[-2.64,36.83]);
 });
 
 test('Bizneo reconoce una categoría previa a la localidad en Telepizza',()=>{
@@ -695,12 +695,23 @@ test('SuccessFactors no confunde una provincia con una localidad homónima de ot
   assert.equal(job.region,'País Vasco');
 });
 
-test('SuccessFactors evita situar el hotel en la capital provincial indicada por un tablón',()=>{
+test('SuccessFactors utiliza la ubicación publicada aunque no figure en el título',()=>{
   const hotelBoard={...successFactorsBoard,requireCityMentionInTitle:true};
   const offer=parseSuccessFactorsListing('<table><tr class="data-row"><td><a class="jobTitle-link" href="/job/Barcelona-Sitges/1234567890/">Recepcionista - Hotel Sitges</a></td><td class="colLocation">Barcelona, ES</td></tr></table>',hotelBoard).offers[0]!;
   const detail='<meta itemprop="datePosted" content="2026-10-24"><h1>Recepcionista - Hotel Sitges</h1><span itemprop="description"><p>Recepción hotelera.</p></span>';
   const resolveBarcelona=()=>({city:'Barcelona',province:'Barcelona',region:'Cataluña',location:{point:[2.15899,41.38879] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org',sourceUpdatedAt:null,note:'Municipal'}});
-  assert.equal(adaptSuccessFactorsDetail(offer,detail,checkedAt,resolveBarcelona,hotelBoard).location,null);
+  assert.deepEqual(adaptSuccessFactorsDetail(offer,detail,checkedAt,resolveBarcelona,hotelBoard).location?.point,[2.15899,41.38879]);
+});
+
+test('SuccessFactors da prioridad a población o icono de la ficha sobre el lugar anterior del listado',()=>{
+  const offer={url:'https://jobs.example.es/job/Puesto/1234567890/',title:'Puesto',city:'Madrid',provinceHint:'Madrid',listedDate:'',ambiguousLocation:false};
+  const resolve=(city:string)=>city==='Murcia'?{city,province:'Murcia',region:'Región de Murcia',location:{point:[-1.13,37.98] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/murcia',sourceUpdatedAt:null,note:'Municipal'}}:null;
+  for(const metadata of ['<div>Población: Murcia</div>','<div>Locación: Murcia</div>','<div><i class="fa-map-marker"></i>Murcia</div>']){
+    const detail=`<main><meta itemprop="datePosted" content="2026-10-24"><h1>Puesto</h1>${metadata}<span itemprop="description"><p>Atención al cliente.</p></span></main>`;
+    const job=adaptSuccessFactorsDetail(offer,detail,checkedAt,resolve,successFactorsBoard);
+    assert.equal(job.city,'Murcia');
+    assert.deepEqual(job.location?.point,[-1.13,37.98]);
+  }
 });
 
 test('SuccessFactors puede recorrer un listado global y abrir solo fichas españolas',async()=>{

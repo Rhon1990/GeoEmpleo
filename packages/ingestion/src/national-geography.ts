@@ -212,6 +212,7 @@ export function createNationalPlaceResolver(
 
   return (city, province) => {
     if (typeof city !== 'string' || typeof province !== 'string' || !province.trim()) return null;
+    if(/^(?:espana|spain|es)$/u.test(normalizePart(city)))return null;
     const matches = new Map<string, NationalGazetteerPlace>();
     const normalizedProvince = provinceKey(province);
     for (const cityVariant of variants(city)) {
@@ -252,6 +253,7 @@ export function createNationalCityResolver(places:readonly NationalGazetteerPlac
     }
   }
   return (city,provinceHint)=>{
+    if(/^(?:espana|spain|es)$/u.test(normalizePart(city)))return null;
     const matches=new Map<string,NationalGazetteerPlace>();
     for(const variant of variants(city)) for(const [id,place] of exactNames.get(variant)??[]) matches.set(id,place);
     if(matches.size===0) for(const variant of variants(city)) for(const [id,place] of aliases.get(variant)??[]) matches.set(id,place);

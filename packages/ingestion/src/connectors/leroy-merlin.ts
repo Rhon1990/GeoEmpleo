@@ -54,17 +54,6 @@ function parseMorePage(html:string):ListedOffer[] {
   return offers;
 }
 
-function cityFromTitle(title:string,province:string|null,resolveCity:CityResolver) {
-  const clean=title.replace(/\s+-\s+JR\d+$/i,'').replace(/\s+\([^)]*\)\s*$/,'').trim();
-  const words=clean.split(/\s+/);
-  for(let size=Math.min(5,words.length);size>=1;size--) {
-    const candidate=words.slice(-size).join(' ').replace(/^[,.;:]+|[,.;:]+$/g,'');
-    const resolved=resolveCity(candidate,province??undefined);
-    if(resolved&&(!province||resolved.province===province))return resolved;
-  }
-  return null;
-}
-
 function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob[] {
   const document=documentOf(html);
   const script=descendants(document,element=>element.tagName==='script'&&attribute(element,'type')==='application/ld+json')[0];
@@ -89,10 +78,7 @@ function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:
   const city=single&&typeof single.addressLocality==='string'?single.addressLocality.trim():null;
   const province=single&&typeof single.addressRegion==='string'?canonicalSpanishProvince(single.addressRegion):null;
   const remote=posting.jobLocationType==='TELECOMMUTE'||/\b(remot[oa]|teletrabajo)\b/i.test(offer.title);
-  // Teamtailor sometimes advertises a store in the title but puts a different
-  // administrative city in JobPosting. Only a municipality confirmed in both
-  // the title and national gazetteer receives a marker.
-  const verified=single&&!remote?cityFromTitle(offer.title,province?.name??null,resolveCity):null;
+  const verified=single&&city?resolveCity(city,province?.name):null;
   const location=verified?.location?{...verified.location,note:approximateMunicipalNote}:null;
   const job:PublicJob={
     kind:'job',sourceId:'teamtailor-leroy',source:'Leroy Merlin · portal oficial',
@@ -109,10 +95,7 @@ function adaptDetail(offer:ListedOffer,html:string,checkedAt:string,resolveCity:
     return {city:typeof address.addressLocality==='string'?address.addressLocality.trim():'',
       provinceHint:typeof address.addressRegion==='string'?address.addressRegion:null};
   }).filter(location=>location.city);
-  return replicateJobAtLocations(job,locations,(city,province)=>{
-    const titled=cityFromTitle(offer.title,province??null,resolveCity);
-    return titled?.city===city?titled:null;
-  });
+  return replicateJobAtLocations(job,locations,resolveCity);
 }
 
 export async function fetchLeroyMerlinOffers(

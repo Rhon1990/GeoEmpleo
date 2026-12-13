@@ -33,7 +33,7 @@ test('Grupo AN recorre dos páginas oficiales y publica únicamente datos factua
     'https://empleo.grupoan.com/jobs/mantenimiento-dantza',
   ]);
   assert.equal(requests.filter(url=>new URL(url).pathname==='/jobs').length,2);
-  assert.deepEqual(resolvedCities,['Tudela']);
+  assert.deepEqual([...new Set(resolvedCities)],['Tudela']);
   assert.deepEqual(jobs[0]?.location?.point,[-1.6,42.06]);
   assert.equal(jobs[1]?.city,'Ubicación no indicada');
   assert.equal(jobs[1]?.location,null);

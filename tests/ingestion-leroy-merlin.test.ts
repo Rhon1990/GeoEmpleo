@@ -31,7 +31,7 @@ test('Leroy Merlin publica solo fichas españolas con ID oficial y municipio ún
   assert.equal(new Set(jobs.map(job=>job.id)).size,3);
   assert.equal(jobs[1]?.sourceUrl,jobs[2]?.sourceUrl);
   assert.deepEqual(jobs[0]?.location?.point,[-2.1374,40.0704]);
-  assert.equal(jobs[1]?.location,null);
+  assert.deepEqual(jobs[1]?.location?.point,[-2.1374,40.0704]);
   assert.equal(jobs[2]?.location,null);
 });
 
@@ -45,7 +45,7 @@ test('Leroy Merlin rechaza un enlace ajeno y un país que no sea España',async(
   await assert.rejects(()=>fetchLeroyMerlinOffers(checkedAt,()=>null,fetchImpl),/país|España/i);
 });
 
-test('Leroy Merlin prioriza el municipio explícito del título sobre una ciudad estructurada distinta',async()=>{
+test('Leroy Merlin utiliza la ubicación publicada aunque el título mencione otro municipio',async()=>{
   const html=listing(card(333,'Vendedor/a Massanassa'),1);
   const valencia={city:'Valencia',province:'Valencia',region:'Comunidad Valenciana',location:{point:[-0.38,39.47] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/valencia',sourceUpdatedAt:null,note:'Municipio aproximado'}};
   const massanassa={...valencia,city:'Massanassa',location:{...valencia.location,point:[-0.4,39.41] as [number,number]}};
@@ -54,6 +54,6 @@ test('Leroy Merlin prioriza el municipio explícito del título sobre una ciudad
     return new Response(url.pathname.startsWith('/jobs/333-')?detail(333,'Vendedor/a Massanassa',[{address:{addressLocality:'Valencia',addressRegion:'Valencia',addressCountry:'ES'}}]):html,{headers:{'content-type':'text/html'}});
   }) as typeof fetch;
   const jobs=await fetchLeroyMerlinOffers(checkedAt,name=>name==='Massanassa'?massanassa:name==='Valencia'?valencia:null,fetchImpl);
-  assert.equal(jobs[0]?.city,'Massanassa');
-  assert.deepEqual(jobs[0]?.location?.point,[-0.4,39.41]);
+  assert.equal(jobs[0]?.city,'Valencia');
+  assert.deepEqual(jobs[0]?.location?.point,[-0.38,39.47]);
 });

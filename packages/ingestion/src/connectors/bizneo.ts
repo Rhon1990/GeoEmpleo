@@ -3,6 +3,8 @@ import { dateInSpain, htmlToParagraphs } from '../normalize.ts';
 import { fetchHtml, retryRateLimited, retryTransient } from '../http.ts';
 import { canonicalSpanishProvince } from '../national-geography.ts';
 import { attribute, descendants, documentOf, hasClass, innerHtml, textOf } from './html-dom.ts';
+import {declaredLocationFields,resolveLocationFields} from './location-fields.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 
 export interface BizneoBoard {
   readonly sourceId:string;
@@ -106,19 +108,20 @@ export function adaptBizneoDetail(offer:BizneoListedOffer,html:string,checkedAt:
     [`Consulta los detalles y las condiciones en la oferta original de ${board.employer}.`]:
     content.flatMap(section=>htmlToParagraphs(innerHtml(section)));
   if(!paragraphs.length) throw new TypeError('Detalle Bizneo vacío');
-  const detailCity=descendants(document,element=>attribute(element,'title')==='Ubicación')[0];
-  const detailLocation=detailCity?textOf(detailCity):'';
-  const place=offer.city?resolveCity(offer.city):null;
+  const fields=declaredLocationFields(document);
+  const detailLocation=fields[0]??'';
+  const fieldPlaces=resolveLocationFields(document,resolveCity);
+  const place=fieldPlaces[0]??(offer.city?resolveCity(offer.city):null);
   const sameCity=!detailLocation||detailLocation.toLocaleLowerCase('es-ES').includes(offer.city.toLocaleLowerCase('es-ES'));
   const slug=new URL(offer.url).pathname.slice('/jobs/'.length);
   return {
     kind:'job',sourceId:board.sourceId,source:`${board.employer} · portal de empleo`,
     id:`BIZNEO-${board.sourceId.toUpperCase()}-${slug}`,title:offer.title,employer:board.employer,
-    city:offer.city||'Ubicación no indicada',province:place?.province??'Sin verificar',region:place?.region??'España',
+    city:place?.city??(offer.city||'Ubicación no indicada'),province:place?.province??'Sin verificar',region:place?.region??'España',
     category:board.category,categoryLabel:board.categoryLabel,regime:offer.remote?'Remoto':'Oferta de empleo',
     places:null,paragraphs,sourceUrl:offer.url,publishedAt:dateInSpain(checkedAt),dateKind:'observed',checkedAt,
     closingDate:null,salary:null,applicationRegistration:'external_required',selection:null,
-    location:offer.remote||!sameCity?null:place?.location??null,
+    location:!sameCity&&!fieldPlaces.length?null:place?.location??null,
   };
 }
 
@@ -199,8 +202,13 @@ export async function fetchBizneoOffers(board:BizneoBoard,checkedAt:string,resol
   const jobs:PublicJob[]=[];
   const concurrency=board.detailConcurrency??4;
   for(let index=0;index<offers.length;index+=concurrency){
-    jobs.push(...await Promise.all(offers.slice(index,index+concurrency).map(async offer=>
-      adaptBizneoDetail(offer,await fetchHtml(offer.url,{fetchImpl:boardFetch}),checkedAt,resolveCity,board))));
+    const batch=await Promise.all(offers.slice(index,index+concurrency).map(async offer=>{
+      const html=await fetchHtml(offer.url,{fetchImpl:boardFetch});
+      const job=adaptBizneoDetail(offer,html,checkedAt,resolveCity,board);
+      const locations=resolveLocationFields(documentOf(html),resolveCity);
+      return locations.length>1?replicateJobAtLocations(job,locations.map(place=>({city:place.city,provinceHint:place.province})),resolveCity):[job];
+    }));
+    jobs.push(...batch.flat());
   }
   return jobs;
 }

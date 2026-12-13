@@ -1,8 +1,8 @@
-import {isPoint,matchesGeography} from './geography.mjs';
+import {isPoint,matchesGeography,hasMapLocation} from './geography.mjs';
 
 /** @param {any} page @param {any} origin @param {any} radiusKm @param {number[]|null} [bounds] */
 export function visibleMapJobs(page,origin,radiusKm,bounds=null) {
-  return (page?.mapJobs??page?.jobs??[]).filter(job=>matchesGeography(job,{origin,radiusKm,bounds}));
+  return (page?.mapJobs??page?.jobs??[]).filter(job=>hasMapLocation(job)&&matchesGeography(job,{origin,radiusKm,bounds}));
 }
 
 export function searchGeography(origin,radiusValue,hasTerritory=false) {

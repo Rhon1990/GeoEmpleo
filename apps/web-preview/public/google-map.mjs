@@ -1,4 +1,4 @@
-import {isPoint} from './geography.mjs';
+import {isPoint,hasMapLocation} from './geography.mjs';
 import {createOriginSelection} from './map-state.mjs';
 import {SPAIN_OVERVIEW_CAMERA,isSpainOverviewCamera,boundsCameraTarget,createCameraTransition,radiusBounds} from './map-camera.mjs?v=20261201-recovery-ux';
 
@@ -7,7 +7,7 @@ let sdkPromise;
 export function viewportPoints(calls,origin) {
   const points = [];
   const seen = new Set();
-  for (const point of [origin,...calls.map(call => call.location?.point)]) {
+  for (const point of [origin,...calls.filter(hasMapLocation).map(call => call.location?.point)]) {
     if (!isPoint(point)) continue;
     const key = `${point[0]},${point[1]}`;
     if (seen.has(key)) continue;
@@ -37,7 +37,7 @@ export function markerGroups(calls,zoom=20) {
   const bucketFor=position=>[Math.floor(position[0]/threshold),Math.floor(position[1]/threshold)];
   const bucketKey=(x,y)=>`${x},${y}`;
   for(const call of calls) {
-    if(!isPoint(call.location?.point)) continue;
+    if(!hasMapLocation(call)) continue;
     const point=call.location.point;
     const position=pixel(point);
     const [bucketX,bucketY]=bucketFor(position);
