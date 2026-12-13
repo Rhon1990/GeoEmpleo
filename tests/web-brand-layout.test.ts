@@ -777,8 +777,10 @@ test('mobile floating clear is outside the collapsed filters and reuses the clea
   assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.hidden=!filtersActive/);
   assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.addEventListener\('click',clear\)/);
   assert.match(ruleForSelector(css,'#mobile-floating-clear-filters'),/display:none/);
-  assert.match(mediaBlocksForMaxWidth(css,780).join('\n'),/#mobile-floating-clear-filters\{[^}]*position:fixed/);
-  assert.match(mediaBlocksForMaxWidth(css,780).join('\n'),/\.filter-bar #mobile-clear-filters\{[^}]*display:none/);
+  const compactRules=css.match(/@media\(max-width:1100px\),\(max-width:1366px\) and \(hover:none\) and \(pointer:coarse\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(compactRules,/#mobile-floating-clear-filters\{[^}]*position:fixed/);
+  assert.match(compactRules,/\.filter-bar #mobile-clear-filters\{[^}]*display:none/);
+  assert.match(compactRules,/\.filter-bar #clear-filters[^}]*display:none/);
 });
 
 test('clear filters follows the areas and distance instead of the search shortcuts', () => {
