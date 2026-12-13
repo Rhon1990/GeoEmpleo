@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 
+test('la captura completa dispone de margen y reserva tiempo para publicar y verificar',async()=>{
+  const workflow=await readFile(new URL('../.github/workflows/daily-offers.yml',import.meta.url),'utf8');
+  const jobMinutes=Number(/refresh-and-publish:[\s\S]*?timeout-minutes: (\d+)/.exec(workflow)?.[1]);
+  const captureMinutes=Number(/name: Capturar fuentes públicas y validar el catálogo\n\s+timeout-minutes: (\d+)/.exec(workflow)?.[1]);
+  // Las ejecuciones #155–157 agotaron 45 minutos, incluso en la verificación HTTPS.
+  assert.ok(captureMinutes>=80,'la captura completa debe admitir variaciones sobre los 44 minutos observados');
+  assert.ok(jobMinutes>=captureMinutes+10,'reservar al menos diez minutos para construir, publicar y verificar');
+  assert.ok(jobMinutes<120,'terminar antes de la siguiente ventana programada');
+});
+
 test('la comprobación HTTPS reintenta mientras Firebase propaga el catálogo',async()=>{
   const workflow=await readFile(new URL('../.github/workflows/daily-offers.yml',import.meta.url),'utf8');
   assert.match(workflow,/for attempt in 1 2 3 4 5 6;/);

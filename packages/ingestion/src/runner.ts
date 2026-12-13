@@ -162,6 +162,8 @@ export async function runDaily(options:RunOptions) {
         sources.push({sourceId,status:'failed',received:0,mapped:0,reason:'source_unavailable'});
         continue;
       }
+      const sourceStartedAt=Date.now();
+      console.info(`source_start source=${sourceId} index=${sources.length+1} total=${sourceIds.length}`);
       try {
         const resolverResult=sourceId==='sef-murcia'?murciaResolver:nationalResolver;
         if(resolverResult.status==='rejected'||resolverResult.value===null) throw new TypeError('Geografía no disponible');
@@ -272,6 +274,8 @@ export async function runDaily(options:RunOptions) {
         const reason=sourceId==='workday-accenture'?accentureFailureReason(error):sourceFailureReason(error);
         sources.push({sourceId,status:'failed',received:0,mapped:0,reason});
       }
+      const result=sources.at(-1)!;
+      console.info(`source_complete source=${sourceId} status=${result.status} duration_ms=${Date.now()-sourceStartedAt} received=${result.received} reason=${result.reason??'none'}`);
     }
     if(successes===0) {
       const report={status:'failed' as const,checkedAt,sources,published:catalog.calls.length};
