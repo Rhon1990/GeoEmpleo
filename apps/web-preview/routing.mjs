@@ -1,4 +1,7 @@
 const previewAssets = new Map([
+  ['/privacy.html', ['privacy.html','text/html; charset=utf-8']],
+  ['/privacy.css', ['privacy.css','text/css; charset=utf-8']],
+  ['/page-analytics.mjs', ['page-analytics.mjs','text/javascript; charset=utf-8']],
   ['/employment.mjs', ['employment.mjs','text/javascript; charset=utf-8']],
   ['/publicar', ['publish.html','text/html; charset=utf-8']],
   ['/gestionar', ['manage.html','text/html; charset=utf-8']],

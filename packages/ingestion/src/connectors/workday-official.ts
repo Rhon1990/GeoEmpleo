@@ -50,6 +50,15 @@ function parseWorkdayLocations(input:unknown,board:WorkdayBoard,offer:ListedOffe
  const externalUrl=new URL(info.externalUrl);
  const expectedPaths=[`/${board.site}${offer.path}`,`/es/${board.site}${offer.path}`];
  if(externalUrl.protocol!=='https:'||externalUrl.hostname!==board.host||externalUrl.port||externalUrl.username||externalUrl.password||externalUrl.search||externalUrl.hash||!expectedPaths.includes(externalUrl.pathname)) throw new TypeError('URL de detalle Workday no autorizada');
+ const requisition=info.jobRequisitionLocation;
+ const countries=[info.country,requisition&&typeof requisition==='object'?(requisition as Record<string,unknown>).country:null];
+ for(const value of countries){
+  if(!value||typeof value!=='object')continue;
+  const country=value as Record<string,unknown>;
+  if(typeof country.alpha2Code==='string'&&country.alpha2Code.toUpperCase()!=='ES')return [];
+  if(typeof country.id==='string'&&country.id!==workdaySpainId)return [];
+  if(typeof country.descriptor==='string'&&!/^(?:Spain|España|ES)$/i.test(country.descriptor.trim()))return [];
+ }
  const values=[info.location,...(Array.isArray(info.additionalLocations)?info.additionalLocations:[])];
  if(values.length<2||values.length>50||values.some(value=>typeof value!=='string'||!value.trim())) throw new TypeError('Ubicaciones Workday inválidas');
  return [...new Set((values as string[]).map(value=>value.trim()))];

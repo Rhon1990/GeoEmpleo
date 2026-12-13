@@ -15,7 +15,7 @@ import {offerIdFromUrl,shareableOfferUrl,offerShareMessage,shareOffer} from './s
 import {createRetentionStore} from './retention.mjs?v=20261117-today-offers';
 import {dayInSpain,isOfferOnDay} from './today-offers.mjs';
 import {siteFetch} from './static-data.mjs?v=20261212-without-location';
-import {createAnalyticsController,isAdministrativeReferrer,isProductionAnalyticsHost,loadFirebaseAnalytics} from './analytics.mjs?v=20261201-modality-2';
+import {createAnalyticsController,isAdministrativeReferrer,isProductionAnalyticsHost,loadFirebaseAnalytics} from './analytics.mjs?v=20261213-coverage';
 import {loadAdSensePublisher,requestAdSlot,validAdSensePublisher,watchAdStatus} from './adsense.mjs';
 import {observeAdsToggle} from './ad-toggle.mjs';
 import {selectableTerritories,territorySelection} from './territories.mjs?v=20261118-territory-views';
@@ -323,7 +323,7 @@ function saveOfferButton(call,{showLabel=false,savedLabel='Quitar de favoritos',
   const button=element('button',undefined,'save-offer');
   button.type='button';button.dataset.saveOffer=call.id;button.dataset.offerTitle=call.title;
   button.dataset.savedLabel=savedLabel;button.dataset.unsavedLabel=unsavedLabel;
-  button.addEventListener('click',()=>{retention.toggleOffer(call);syncSavedButtons();if(savedDialog.open)renderSaved();});
+  button.addEventListener('click',()=>{void analyticsController.track('ui_action',{action:retention.isOfferSaved(call.id)?'remove_saved_offer':'save_offer'});retention.toggleOffer(call);syncSavedButtons();if(savedDialog.open)renderSaved();});
   button.append(favoriteIcon());
   const saved=retention.isOfferSaved(call.id);
   if(showLabel)button.append(element('span',saved?savedLabel:unsavedLabel,'save-offer-label'));
@@ -348,6 +348,7 @@ function offerMapLink(call,{className='',compact=false}={}) {
   if(!compact)link.append(element('span',label));
   link.setAttribute('aria-label',`${label}. Abrir ubicación en Google Maps: ${call.title}`);
   link.title=`${label} · Google Maps`;
+  link.addEventListener('click',()=>void analyticsController.track('ui_action',{action:'open_offer_location'}));
   return link;
 }
 
@@ -366,16 +367,19 @@ function shareOfferButton(call,{label='Compartir oferta',status,link,onShared,cl
   button.setAttribute('aria-label',`Compartir oferta: ${call.title}`);
   button.title=`Compartir oferta: ${call.title}`;
   button.addEventListener('click',async()=>{
+    void analyticsController.track('ui_action',{action:'share_offer'});
     const url=shareableOfferUrl(window.location.href,call.id);
     if(!url){if(status)status.textContent='No se pudo crear el enlace.';return;}
     if(status)status.textContent='';if(link)link.hidden=true;
     try {
       const nativeShare=!!navigator.share;
       await shareOffer(call,url,navigator);
+      void analyticsController.track('ui_action',{action:'share_offer_completed'});
       if(status&&!nativeShare)status.textContent='Mensaje de la oferta copiado';
       onShared?.();
     }catch(error){
       if(error?.name==='AbortError')return;
+      void analyticsController.track('ui_action',{action:'share_offer_failed'});
       if(link){link.value=`${offerShareMessage(call)}\n${url}`;link.hidden=false;link.focus();link.select();}
       if(status)status.textContent=link?'Selecciona y copia este mensaje':'No se pudo copiar el mensaje.';
     }
@@ -389,6 +393,7 @@ function offerActionsMenu(call) {
   toggle.setAttribute('aria-label',`Opciones de la oferta: ${call.title}`);
   toggle.append(materialIcon('more-vert-icon'));
   toggle.addEventListener('click',()=>{
+    if(!menu.open)void analyticsController.track('ui_action',{action:'open_offer_options'});
     for(const other of document.querySelectorAll('.offer-actions[open]'))if(other!==menu)other.open=false;
   });
   const panel=element('div',undefined,'offer-actions-menu');
@@ -435,7 +440,7 @@ function savedOfferActions(item) {
   remove.append(materialIcon('close-icon'));
   remove.setAttribute('aria-label',`Eliminar de favoritos: ${item.title}`);
   remove.title=`Eliminar de favoritos: ${item.title}`;
-  remove.addEventListener('click',()=>{retention.toggleOffer(item);renderSaved();syncSavedButtons();});
+  remove.addEventListener('click',()=>{void analyticsController.track('ui_action',{action:'remove_saved_offer'});retention.toggleOffer(item);renderSaved();syncSavedButtons();});
   actions.append(remove,feedback);
   return actions;
 }
@@ -737,6 +742,7 @@ function recoverEmptyMap(result,{failed=false}={}) {
 }
 
 function performRecoveryAction(action){
+  void analyticsController.track('ui_action',{action:'recover_results'});
   if(action==='clear'){clear();return;}
   if(action!=='expand')return;
   beginNewSearch(interaction,document.querySelector('#results'));
@@ -1161,3 +1167,13 @@ syncFavoritesCount();
 if(withoutLocation)requestSearch({immediate:true,allowList:true});
 else void startMap();
 if(sharedOfferId)void showDetail({id:sharedOfferId,title:'Oferta compartida',source:'GeoEmpleo360'},{panMap:false});
+
+// Fixed categories only: no labels, destinations, search terms or offer identifiers.
+document.addEventListener('click',event=>{
+  const target=event.target.closest?.('button,a,summary');
+  if(!target)return;
+  const actions={'site-menu-toggle':'open_site_menu','guide-start':'start_exploring','about-button':'open_about','privacy-settings':'open_privacy','close-detail':'close_detail'};
+  const action=target.matches('[data-guide-open]')?'open_help':actions[target.id]??(target.getAttribute('href')==='/publicar'?'open_publish':target.getAttribute('href')==='/privacy.html'?'open_privacy':null);
+  if(action)void analyticsController.track('ui_action',{action});
+});
+document.querySelector('.site-footer details')?.addEventListener('toggle',event=>{if(event.target.open)void analyticsController.track('ui_action',{action:'open_sources'});});

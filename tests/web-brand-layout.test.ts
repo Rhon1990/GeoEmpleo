@@ -191,9 +191,9 @@ test('stylesheet and application cache keys identify the current releases', () =
   assert.ok(stylesheet, 'Expected the page stylesheet link');
   assert.match(
     attribute(stylesheet, 'href')!,
-    /(?:[?&]v=)20261212-without-location(?:&|$)/,
+    /(?:[?&]v=)20261213-filter-actions-scroll(?:&|$)/,
   );
-  assert.match(html, /app\.mjs\?v=20261212-without-location/);
+  assert.match(html, /app\.mjs\?v=20261213-analytics/);
   assert.match(app, /presentation\.mjs\?v=20261204-visible-count/);
   assert.match(app, /map-loading\.mjs\?v=20261206-map-module-recovery-2/);
 });
