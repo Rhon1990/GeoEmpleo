@@ -324,8 +324,10 @@ dialog{max-width:calc(100vw - 32px)}
   .employment-filters + .filter-bar,.filter-controls{display:contents}
   .advanced-filters .distance-filter-row{grid-column:5;grid-row:1;width:100%;margin-left:0}
   .categories{grid-column:1/-1;grid-row:2}
-  .advanced-filters:has(#clear-filters:not([hidden])) .categories{width:calc(100% - 160px)}
   #clear-filters,#mobile-clear-filters{grid-column:1/-1;grid-row:2;justify-self:end;margin-left:0}
+}
+@media(min-width:1101px) and (max-width:1359px) and (min-height:801px){
+  .advanced-filters:has(#clear-filters:not([hidden])) .categories{width:calc(100% - 160px)}
 }
 @media(min-width:781px) and (max-width:999px){
   .advanced-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:12px;align-items:end}

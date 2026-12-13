@@ -808,6 +808,11 @@ test('mobile map overlay stays compact and centered above the map', () => {
   );
 });
 
+test('category rail reserves clear-button space only where the inline desktop button is visible',()=>{
+  const reserved=css.match(/@media\(min-width:1101px\) and \(max-width:1359px\) and \(min-height:801px\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(reserved,/\.advanced-filters:has\(#clear-filters:not\(\[hidden\]\)\) \.categories\{width:calc\(100% - 160px\)\}/);
+});
+
 test('filter controls constrain horizontal scrolling to the category rail', () => {
   assert.match(lastRuleForSelector(css, '.filter-bar'), /min-width:0/);
   assert.match(rulesForSelector(css, '.filter-controls').join(';'), /min-width:0/);
