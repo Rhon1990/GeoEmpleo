@@ -26,13 +26,17 @@ test('runner informa causas seguras de fallo por fuente sin exponer errores remo
    ['unknown secret',(async()=>{throw new Error('credential=secret');}) as typeof fetch,'source_fetch_or_validation_failed'],
   ];
   for(const [name,fetchImpl,expectedReason] of cases) {
-   const warnings:string[]=[];const originalWarn=console.warn;
+   const warnings:string[]=[],progress:string[]=[];const originalWarn=console.warn,originalInfo=console.info;
    console.warn=(...args:unknown[])=>{warnings.push(args.join(' '));};
+   console.info=(...args:unknown[])=>{progress.push(args.join(' '));};
    try {await assert.rejects(runDaily({catalogPath,placesPath,reportPath,sourceIds:['sef-murcia'],checkedAt:'2026-12-10T01:37:00.000Z',fetchImpl}),/Todas las fuentes/,name);}
-   finally {console.warn=originalWarn;}
+   finally {console.warn=originalWarn;console.info=originalInfo;}
    const raw=await readFile(reportPath,'utf8');
    const report=JSON.parse(raw);
    assert.equal(report.sources[0]?.reason,expectedReason,name);
+   assert.match(progress[0]??'',/^source_start source=sef-murcia index=1 total=1$/);
+   assert.match(progress[1]??'',new RegExp(`^source_complete source=sef-murcia status=failed duration_ms=\\d+ received=0 reason=${expectedReason}$`));
+   assert.ok(!progress.join(' ').includes('credential=secret'));
    assert.ok(!raw.includes('credential=secret'),name);
    if(name==='network'){
     assert.match(warnings.join(' '),/source_network_failure source=sef-murcia cause=UND_ERR_SOCKET/);
