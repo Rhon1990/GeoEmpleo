@@ -8,7 +8,7 @@ test('la captura completa dispone de margen y reserva tiempo para publicar y ver
   const captureMinutes=Number(/name: Capturar fuentes públicas y validar el catálogo\n\s+timeout-minutes: (\d+)/.exec(workflow)?.[1]);
   // Las ejecuciones #155–157 agotaron 45 minutos, incluso en la verificación HTTPS.
   assert.ok(captureMinutes>=80,'la captura completa debe admitir variaciones sobre los 44 minutos observados');
-  assert.ok(jobMinutes>=captureMinutes+10,'reservar al menos diez minutos para construir, publicar y verificar');
+  assert.ok(jobMinutes>=captureMinutes+10,'reservar al menos diez minutos nominales para preparación y publicación');
   assert.ok(jobMinutes<120,'terminar antes de la siguiente ventana programada');
 });
 
