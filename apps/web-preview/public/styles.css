@@ -191,7 +191,8 @@ dialog{max-width:calc(100vw - 32px)}
   .advanced-filters[data-expanded="true"]{padding-top:10px}
 }
 @media(max-width:780px){
-  .search-actions button{min-height:40px;padding:8px 10px}
+  .search-actions{flex-wrap:nowrap;min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-block:2px 4px}
+  .search-actions button{flex:0 0 auto;white-space:nowrap;min-height:40px;padding:8px 10px}
   .dynamic-map{height:38dvh;min-height:290px}
   .job-visual-frame{height:54px}
   .job-visual img{width:38px;height:38px}
