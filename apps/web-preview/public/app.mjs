@@ -692,6 +692,7 @@ function render({preserveMap=false}={}) {
   document.querySelector('#mobile-filter-count').textContent=advancedCount?` (${advancedCount})`:'';
   document.querySelector('#clear-filters').hidden=!filtersActive;
   document.querySelector('#mobile-clear-filters').hidden=!filtersActive;
+  document.querySelector('#mobile-floating-clear-filters').hidden=!filtersActive;
   if(!withoutLocation&&!preserveMap)updateMapWithoutLosingJobs(mapController,mapResults,geography.origin,geography.radiusKm,()=>{
     mapController=null;
     renderMobileOfferCarousel([]);
@@ -1162,6 +1163,7 @@ for(const [key,select]of Object.entries(employmentSelects))select.addEventListen
 });
 document.querySelector('#clear-filters').addEventListener('click',clear);
 document.querySelector('#mobile-clear-filters').addEventListener('click',clear);
+document.querySelector('#mobile-floating-clear-filters').addEventListener('click',clear);
 document.querySelector('#close-detail').addEventListener('click',()=>detail.close());
 detail.addEventListener('close',()=>{
   detailRequest?.abort();detailRequest=null;

@@ -768,6 +768,21 @@ test('secondary filters collapse on narrow or short windows and stay visible on 
   assert.doesNotMatch(compact,/\.workspace|\.mobile-view-switch|#show-saved|#today-offers/);
 });
 
+test('mobile floating clear is outside the collapsed filters and reuses the clear action',()=>{
+  const floating=allElements.find(node=>attribute(node,'id')==='mobile-floating-clear-filters');
+  assert.ok(floating);
+  assert.equal(attribute(floating,'hidden'),'');
+  const advanced=allElements.find(node=>attribute(node,'id')==='advanced-filters')!;
+  assert.ok(!elements(advanced).includes(floating));
+  assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.hidden=!filtersActive/);
+  assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.addEventListener\('click',clear\)/);
+  assert.match(ruleForSelector(css,'#mobile-floating-clear-filters'),/display:none/);
+  const compactRules=css.match(/@media\(max-width:1100px\),\(max-width:1366px\) and \(hover:none\) and \(pointer:coarse\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(compactRules,/#mobile-floating-clear-filters\{[^}]*position:fixed/);
+  assert.match(compactRules,/\.filter-bar #mobile-clear-filters\{[^}]*display:none/);
+  assert.match(compactRules,/\.filter-bar #clear-filters[^}]*display:none/);
+});
+
 test('clear filters follows the areas and distance instead of the search shortcuts', () => {
   const filterBar=allElements.find(element=>hasClass(element,'filter-bar'))!;
   const rows=allElements.find(element=>attribute(element,'id')==='employment-filters')!;
