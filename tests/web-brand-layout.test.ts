@@ -777,7 +777,9 @@ test('mobile floating clear is outside the collapsed filters and reuses the clea
   assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.hidden=!filtersActive/);
   assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.addEventListener\('click',clear\)/);
   assert.match(ruleForSelector(css,'#mobile-floating-clear-filters'),/display:none/);
-  const compactRules=css.match(/@media\(max-width:1100px\),\(max-width:1366px\) and \(hover:none\) and \(pointer:coarse\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  // El mismo bloque que muestra Filtros debe mostrar también el flotante.
+  const compactRules=css.match(/@media\(max-width:1100px\),\(max-height:800px\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(compactRules,/\.search-actions \.mobile-filter-toggle\{[^}]*display:inline-flex/);
   assert.match(compactRules,/#mobile-floating-clear-filters\{[^}]*position:fixed/);
   assert.match(compactRules,/\.filter-bar #mobile-clear-filters\{[^}]*display:none/);
   assert.match(compactRules,/\.filter-bar #clear-filters[^}]*display:none/);
