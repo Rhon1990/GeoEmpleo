@@ -16,9 +16,9 @@
   <meta property="og:image" content="https://geoempleo360.com/geoempleo360-logo.png">
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json" nonce="__CSP_NONCE__">{"@context":"https://schema.org","@type": "WebSite","name":"GeoEmpleo360","url":"https://geoempleo360.com/","inLanguage":"es-ES"}</script>
-  <link rel="stylesheet" href="/styles.css?v=20261213-filter-actions-scroll" nonce="__CSP_NONCE__"><style nonce="__CSP_NONCE__"></style>
+  <link rel="stylesheet" href="/styles.css?v=20261213-pagination" nonce="__CSP_NONCE__"><style nonce="__CSP_NONCE__"></style>
   <link rel="stylesheet" href="/select-controls.css?v=20261201-distance-control" nonce="__CSP_NONCE__">
-  <script type="module" src="/app.mjs?v=20261213-analytics" nonce="__CSP_NONCE__"></script>
+  <script type="module" src="/app.mjs?v=20261213-pagination" nonce="__CSP_NONCE__"></script>
   <link rel="stylesheet" href="/navigation.css?v=20261128" nonce="__CSP_NONCE__">
   <script type="module" src="/navigation.mjs?v=20261128" nonce="__CSP_NONCE__"></script>
 </head>
@@ -67,6 +67,7 @@
         <div class="results-heading"><div><h2 id="result-count" aria-live="polite">Cargando oportunidades…</h2><p id="result-scope"></p><p id="result-summary">Consultando el catálogo local</p></div><span class="public-badge">Ofertas reales</span></div>
         <p id="search-status" role="status" aria-live="polite">Buscando tu zona…</p><div class="data-note"><span class="status-dot"></span><span id="snapshot-label">Datos reales, con enlace al origen</span></div>
         <div id="job-list" class="job-list" aria-label="Ofertas de empleo"></div>
+        <nav class="results-pagination" data-results-pagination aria-label="Paginación de ofertas" hidden><button type="button" class="secondary-button" data-page-action="previous" aria-controls="job-list">Anterior</button><span data-page-label tabindex="-1" role="status" aria-live="polite">Página 1 de 1</span><button type="button" class="secondary-button" data-page-action="next" aria-controls="job-list">Siguiente</button></nav>
         <div id="empty-state" class="empty-state" hidden><span aria-hidden="true">↗</span><h3 id="empty-title">No hay ofertas en esta zona</h3><p id="empty-message"></p><div class="empty-actions"><button id="empty-primary" class="primary-button" type="button" hidden></button><button id="empty-clear" class="secondary-button" type="button" hidden></button></div></div>
         <p class="catalog-note">Busca ofertas de empleo en España por puesto, localidad o sector. Explora oportunidades de empresas y servicios públicos en pueblos y ciudades, y comprueba cada anuncio en su fuente original.</p>
       </div>

@@ -202,3 +202,10 @@ test('la página secundaria mide su vista una vez y omite consultas y tokens',as
   assert.deepEqual(h.calls.filter(([kind])=>kind==='event').map(([, ,name,params])=>[name,params]),[['page_view',{page_path:'/gestionar'}],['ui_action',{action:'manage_loaded'}]]);
   assert.doesNotMatch(JSON.stringify(h.calls),/privado|token|email/);
 });
+
+test('la navegación de páginas se mide sin números ni consultas privadas',async()=>{
+ const h=createHarness();const controller=createAnalyticsController({config,storage:h.storage as unknown as Storage,loadSdk:async()=>h.sdk,location:{pathname:'/'} as Location});
+ await controller.accept();
+ for(const action of ['next_results_page','previous_results_page'])assert.equal(await controller.track('ui_action',{action}),true);
+ assert.equal(await controller.track('ui_action',{action:'next_results_page',query:'privada'}),false);
+});

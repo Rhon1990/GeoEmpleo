@@ -1,3 +1,4 @@
+import {paginateJobs} from './public/pagination.mjs';
 import {readEmploymentFilters,withEmployment} from './public/employment.mjs';
 import {readFile,stat} from 'node:fs/promises';
 import {categoryFacets,employerFacet,searchCalls} from './public/catalog.mjs';
@@ -50,9 +51,10 @@ export function createJobStore(path,publicJobs=()=>[]) {
       const matches=filters.bounds&&!filters.withoutLocation?searchCalls(nationalMatches,{bounds:filters.bounds}):nationalMatches;
       const todayNational=filters.day?nationalMatches.filter(job=>isOfferOnDay(job,filters.day)):[];
       const todayMatches=filters.day?matches.filter(job=>isOfferOnDay(job,filters.day)):[];
-      const selected=filters.onlyToday?todayMatches.sort(newestOfferFirst):matches;
+      let selected=filters.onlyToday?todayMatches.sort(newestOfferFirst):matches;
       const selectedNational=filters.onlyToday?todayNational:nationalMatches;
-      return {checkedAt:catalog.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets,inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>300,jobs:selected.slice(0,300).map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)};
+      const pagination=paginateJobs(selected,params,filters);selected=pagination.matches;
+      return {checkedAt:catalog.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets,inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>pagination.jobs.length,...pagination.metadata,jobs:pagination.jobs.map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)};
     },
     async detail(id) {
       if(!validOfferId(id)) throw new TypeError('Parámetros de detalle inválidos');

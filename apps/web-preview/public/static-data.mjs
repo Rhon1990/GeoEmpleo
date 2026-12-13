@@ -1,3 +1,4 @@
+import {paginateJobs} from './pagination.mjs';
 import {readEmploymentFilters,withEmployment} from './employment.mjs?v=20261201-modality-2';
 import {categoryFacets,employerFacet,searchCalls} from './catalog.mjs?v=20261202-category-alias';
 import {formatPlaceSuggestion,mergeEquivalentPlaces,normalizePlaceSearchText,placeSearchText,rankPlaceSuggestions,samePlaceProvince} from './place-suggestions.mjs?v=20261118-place-hierarchy';
@@ -104,11 +105,12 @@ export function createStaticDataFetch({fetchImpl=fetch}={}) {
       const matches=filters.bounds&&!filters.withoutLocation?searchCalls(nationalMatches,{bounds:filters.bounds}):nationalMatches;
       const todayNational=filters.day?nationalMatches.filter(job=>isOfferOnDay(job,filters.day)):[];
       const todayMatches=filters.day?matches.filter(job=>isOfferOnDay(job,filters.day)):[];
-      const selected=filters.onlyToday?todayMatches.sort(newestOfferFirst):matches;
+      let selected=filters.onlyToday?todayMatches.sort(newestOfferFirst):matches;
       const selectedNational=filters.onlyToday?todayNational:nationalMatches;
+      const pagination=paginateJobs(selected,params,filters);selected=pagination.matches;
       const employers=new Map();
       for(const call of calls)if(call.employer){const facet=employerFacet(call.employer,call.sourceId);if(!employers.has(facet.id))employers.set(facet.id,facet.label);}
-      return json({checkedAt:data.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets:{categories:categoryFacets(calls),regions:[...new Set(calls.map(job=>job.region))].sort((a,b)=>a.localeCompare(b,'es')),employers:[...employers].map(([id,label])=>({id,label})).sort((a,b)=>a.label.localeCompare(b.label,'es'))},inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>300,jobs:selected.slice(0,300).map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)});
+      return json({checkedAt:data.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets:{categories:categoryFacets(calls),regions:[...new Set(calls.map(job=>job.region))].sort((a,b)=>a.localeCompare(b,'es')),employers:[...employers].map(([id,label])=>({id,label})).sort((a,b)=>a.label.localeCompare(b.label,'es'))},inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>pagination.jobs.length,...pagination.metadata,jobs:pagination.jobs.map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)});
     }
     if(parsed.pathname==='/api/job') {
       if(params.getAll('id').length!==1||!validOfferId(params.get('id')))throw new TypeError('ID inválido');

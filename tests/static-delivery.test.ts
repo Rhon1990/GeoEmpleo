@@ -200,7 +200,7 @@ test('la entrega estática conserva todos los puntos del área aunque limite la 
   const many={checkedAt:catalog.checkedAt,calls:Array.from({length:350},(_,index)=>({...jobs[0],id:`segovia-${index}`}))};
   const fetchData=createStaticDataFetch({fetchImpl:async () => new Response(JSON.stringify(many))});
   const result=await (await fetchData('/api/jobs?bounds=-4.5,40.6,-4,40.9')).json();
-  assert.equal(result.jobs.length,300);
+  assert.equal(result.jobs.length,50);
   assert.equal(result.mapJobs.length,350);
   assert.equal(result.truncated,true);
 });

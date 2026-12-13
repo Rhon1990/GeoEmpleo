@@ -103,8 +103,8 @@ export function resultSummary(results) {
  const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
  return `${format(known)} plazas indicadas${unknown?` · ${format(unknown)} ${unknown===1?'oferta sin cifra de plazas':'ofertas sin cifra de plazas'}`:''}`;
 }
-export function resultSummaryForView(results,mapResults,{withoutLocation=false,mapAvailable=false}={}) {
- return resultSummary(withoutLocation||!mapAvailable?results:mapResults);
+export function resultSummaryForView(results,mapResults,{withoutLocation=false,mapAvailable=false,paginated=false}={}) {
+ return resultSummary(paginated||withoutLocation||!mapAvailable?results:mapResults);
 }
 /** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,inventoryTotal?:number,inventoryMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null,withoutLocation?:boolean}} [options] */
 export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radiusCount=null,withoutLocation=false}={}) {
