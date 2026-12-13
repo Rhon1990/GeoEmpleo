@@ -777,10 +777,21 @@ test('mobile floating clear is outside the collapsed filters and reuses the clea
   assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.hidden=!filtersActive/);
   assert.match(app,/querySelector\('#mobile-floating-clear-filters'\)\.addEventListener\('click',clear\)/);
   assert.match(ruleForSelector(css,'#mobile-floating-clear-filters'),/display:none/);
-  const compactRules=css.match(/@media\(max-width:1100px\),\(max-width:1366px\) and \(hover:none\) and \(pointer:coarse\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  // El mismo bloque que muestra Filtros debe mostrar también el flotante.
+  const compactRules=css.match(/@media\(max-width:1100px\),\(max-height:800px\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(compactRules,/\.search-actions \.mobile-filter-toggle\{[^}]*display:inline-flex/);
   assert.match(compactRules,/#mobile-floating-clear-filters\{[^}]*position:fixed/);
   assert.match(compactRules,/\.filter-bar #mobile-clear-filters\{[^}]*display:none/);
   assert.match(compactRules,/\.filter-bar #clear-filters[^}]*display:none/);
+});
+
+test('empty-state clear actions defer to the floating clear without hiding expansion actions',()=>{
+  const compact=css.match(/@media\(max-width:1100px\),\(max-height:800px\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(compact,/body:has\(#mobile-floating-clear-filters:not\(\[hidden\]\)\) \[data-recovery-action="clear"\]\{display:none\}/);
+  assert.match(app,/button\.dataset\.recoveryAction=action\?\?''/);
+  for(const id of ['empty-clear','map-empty-secondary']){
+    assert.equal(attribute(allElements.find(node=>attribute(node,'id')===id)!,'data-recovery-action'),'clear');
+  }
 });
 
 test('clear filters follows the areas and distance instead of the search shortcuts', () => {
@@ -804,6 +815,11 @@ test('mobile map overlay stays compact and centered above the map', () => {
     overlayRules.at(-1)!,
     /position:absolute[^}]*left:50%[^}]*width:calc\(100% - 20px\)[^}]*transform:translateX\(-50%\)/,
   );
+});
+
+test('category rail reserves clear-button space only where the inline desktop button is visible',()=>{
+  const reserved=css.match(/@media\(min-width:1101px\) and \(max-width:1359px\) and \(min-height:801px\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(reserved,/\.advanced-filters:has\(#clear-filters:not\(\[hidden\]\)\) \.categories\{width:calc\(100% - 160px\)\}/);
 });
 
 test('filter controls constrain horizontal scrolling to the category rail', () => {

@@ -757,7 +757,8 @@ function recoverEmptyMap(result,{failed=false}={}) {
   mapFeedbackText.textContent=state.message??'';
   mapRecoveryAction=state.action;
   recoverySecondaryAction=state.secondaryAction;
-  for(const [button,label]of [[mapFeedbackAction,state.label],[mapFeedbackSecondary,state.secondaryLabel],[document.querySelector('#empty-primary'),state.label],[document.querySelector('#empty-clear'),state.secondaryLabel]]){
+  for(const [button,label,action]of [[mapFeedbackAction,state.label,state.action],[mapFeedbackSecondary,state.secondaryLabel,state.secondaryAction],[document.querySelector('#empty-primary'),state.label,state.action],[document.querySelector('#empty-clear'),state.secondaryLabel,state.secondaryAction]]){
+    button.dataset.recoveryAction=action??'';
     button.hidden=!label;button.textContent=label??'';
   }
   document.querySelector('#empty-title').textContent=result?.catalogTotal>0?'No hay ofertas en esta zona':'No hay ofertas con estos filtros';
