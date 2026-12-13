@@ -785,6 +785,15 @@ test('mobile floating clear is outside the collapsed filters and reuses the clea
   assert.match(compactRules,/\.filter-bar #clear-filters[^}]*display:none/);
 });
 
+test('empty-state clear actions defer to the floating clear without hiding expansion actions',()=>{
+  const compact=css.match(/@media\(max-width:1100px\),\(max-height:800px\)\{([\s\S]*?)\n\}/)?.[1]??'';
+  assert.match(compact,/body:has\(#mobile-floating-clear-filters:not\(\[hidden\]\)\) \[data-recovery-action="clear"\]\{display:none\}/);
+  assert.match(app,/button\.dataset\.recoveryAction=action\?\?''/);
+  for(const id of ['empty-clear','map-empty-secondary']){
+    assert.equal(attribute(allElements.find(node=>attribute(node,'id')===id)!,'data-recovery-action'),'clear');
+  }
+});
+
 test('clear filters follows the areas and distance instead of the search shortcuts', () => {
   const filterBar=allElements.find(element=>hasClass(element,'filter-bar'))!;
   const rows=allElements.find(element=>attribute(element,'id')==='employment-filters')!;
