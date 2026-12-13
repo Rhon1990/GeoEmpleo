@@ -7,7 +7,7 @@ import {searchCalls} from '../apps/web-preview/public/catalog.mjs';
 import {createJobStore} from '../apps/web-preview/job-store.mjs';
 import {createStaticDataFetch} from '../apps/web-preview/public/static-data.mjs';
 
-const base={title:'Analista',employer:'Faster',city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',category:'tecnologia',categoryLabel:'Tecnología',source:'Faster',sourceId:'faster'};
+const base={title:'Analista',employer:'Faster',city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',category:'tecnologia',categoryLabel:'Tecnología',source:'Faster',sourceId:'faster',paragraphs:['Detalle de prueba']};
 const jobs=[
   {...base,id:'mapped',location:{point:[-3.7,40.4]}},
   {...base,id:'unmapped',location:null},

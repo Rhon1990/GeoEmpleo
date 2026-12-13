@@ -11,7 +11,7 @@ export function shareableSearchUrl(currentUrl) {
   return url.searchParams.size?url.href:null;
 }
 
-const validOfferId=id=>typeof id==='string'&&id.length>0&&id.length<=120?id:null;
+export const validOfferId=id=>typeof id==='string'&&id.length>0&&id.length<=256?id:null;
 
 /** Enlace público a un único anuncio, sin filtros ni coordenadas del visitante. */
 export function shareableOfferUrl(currentUrl,id) {

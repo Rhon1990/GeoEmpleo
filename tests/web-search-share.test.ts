@@ -22,7 +22,7 @@ test('el enlace de una oferta abre solo su detalle sin compartir ubicación ni f
   assert.equal(offerIdFromUrl!(url!), 'ADECCO-123');
   assert.equal(offerIdFromUrl!('https://geoempleo360.com/?oferta=uno&oferta=dos'),null);
   assert.equal(offerIdFromUrl!('https://geoempleo360.com/?oferta='),null);
-  assert.equal(shareableOfferUrl!('https://geoempleo360.com/','x'.repeat(121)),null);
+  assert.equal(shareableOfferUrl!('https://geoempleo360.com/','x'.repeat(257)),null);
 });
 
 test('el mensaje de una oferta incluye título, ubicación y enlace sin repetir la provincia',()=>{

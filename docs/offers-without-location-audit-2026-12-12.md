@@ -134,3 +134,11 @@ Faster falló con `source_network_error` después de un HTTP 429 con espera; se 
 La ficha directa de Gi Group `104933` redirigió a un listado sin `JobPosting`: el adaptador rechazó la respuesta en vez de actualizar la oferta con datos de otro puesto. Este caso requiere comprobar vigencia y captura de la fuente. Estos resultados no son una recaptura completa de las 64 fuentes ni una publicación en producción.
 
 Después de aplicar la exclusión explícita de ubicaciones genéricas, se retiraron tres puntos antiguos de la copia local. El resultado guardado en `var/ingestion/location-fields-preview.json` tiene 31.280 ofertas, 27.237 con punto y 4.043 sin punto. El mapa y el filtro sin punto también aplican esa regla sobre datos anteriores. La suite Node completa pasó 890 pruebas; TypeScript y OpenAPI pasaron.
+
+## Reparación del detalle y comparabilidad — 13/12/2026
+
+La base descargada fue por error el índice público `calls.json`; las 30.629 entradas no recapturadas carecían de `paragraphs`. Se recuperaron sus textos por ID desde `calls-full.json`, comprobado con la misma marca pública `2026-12-13T04:47:00.807Z`, y se retiró la marca `detailShardSize`. Las 31.284 entradas resultantes tienen párrafos no vacíos e IDs únicos; se verificó un detalle por cada una de sus 65 fuentes mediante el store local. En navegador se reabrieron KFC Madrid Sanchinarro, Carrefour Auxiliar de Mantenimiento y Leroy Merlin Beca Equipo Comercial Mercado PRO con su texto completo.
+
+También se detectaron 60 IDs oficiales mayores de 120 caracteres (máximo 137) que el límite anterior rechazaba. Servidor, entrega estática y enlaces compartidos utilizan ahora el mismo validador con máximo 256. Las pruebas de regresión cubren índice incompleto e IDs largos. La suite Node pasó 893 pruebas; TypeScript y OpenAPI pasaron.
+
+Las cifras cercanas a 2.000 sin punto del 12/12 pertenecían a una copia con más fuentes corregidas y recapturadas; las 4.043 del 13/12 partían del catálogo público, que aún no tenía esas correcciones. Ese cambio de base reintrodujo ofertas sin punto: no era una comparación entre dos capturas equivalentes. La ingesta completa nueva se ejecuta sobre `location-fields-preview.json` y conserva `location-fields-before-full-refresh.json` como base de comparación.

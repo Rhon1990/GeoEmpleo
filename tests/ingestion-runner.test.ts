@@ -177,6 +177,19 @@ test('formatea resúmenes success y partial por fuente',()=>{
   'lanbide-euskadi: success, 1 ofertas, 0 con ubicación',
  ]);
 });
+test('runner rechaza el índice ligero sin modificarlo ni iniciar consultas remotas',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'geoempleo-incomplete-catalog-'));
+ try{
+  const catalogPath=join(dir,'calls.json');
+  const original=JSON.stringify({checkedAt:'2026-12-13',calls:[{id:'index-only',kind:'job'}]});
+  await writeFile(catalogPath,original);
+  let requests=0;
+  await assert.rejects(runDaily({catalogPath,placesPath:join(dir,'missing-places.json'),reportPath:join(dir,'report.json'),sourceIds:['sef-murcia'],fetchImpl:(async()=>{requests++;throw Error('No debe consultar');}) as typeof fetch}),/catálogo completo.*calls-full\.json/i);
+  assert.equal(requests,0);
+  assert.equal(await readFile(catalogPath,'utf8'),original);
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
+
 test('runner conserva catálogo ante fallo y publica una captura completa sin duplicados',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'geoempleo-runner-'));try{
  const catalogPath=join(dir,'calls.json'),placesPath=join(dir,'places.json'),reportPath=join(dir,'latest.json');

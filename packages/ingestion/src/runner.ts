@@ -145,6 +145,7 @@ export async function runDaily(options:RunOptions) {
   try {
     const catalog=JSON.parse(await readFile(catalogPath,'utf8')) as PublicCatalog;
     if(!Array.isArray(catalog.calls)) throw new TypeError('Catálogo local inválido');
+    if(catalog.calls.some(job=>!Array.isArray(job.paragraphs)))throw new TypeError('Se requiere el catálogo completo: usa calls-full.json, no el índice de búsqueda.');
     const sourceIds=options.sourceIds??implementedSourceIds;
     const needsMurcia=sourceIds.includes('sef-murcia');
     const needsNational=sourceIds.some(sourceId=>sourceId!=='sef-murcia');

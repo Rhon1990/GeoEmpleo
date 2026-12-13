@@ -3,6 +3,7 @@ import {categoryFacets,employerFacet,searchCalls} from './catalog.mjs?v=20261202
 import {formatPlaceSuggestion,mergeEquivalentPlaces,normalizePlaceSearchText,placeSearchText,rankPlaceSuggestions,samePlaceProvince} from './place-suggestions.mjs?v=20261118-place-hierarchy';
 import {summaryFields,projectFields,mapSummaries,countMappedJobs,mappedBounds} from './job-projections.mjs?v=20261201-empty-map';
 import {isOfferOnDay,newestOfferFirst,readTodayFilter} from './today-offers.mjs';
+import {validOfferId} from './search-share.mjs';
 
 export function placeShardKey(input) {
   return normalizePlaceSearchText(input).split(' ')[0]?.slice(0,2)??'';
@@ -110,7 +111,7 @@ export function createStaticDataFetch({fetchImpl=fetch}={}) {
       return json({checkedAt:data.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets:{categories:categoryFacets(calls),regions:[...new Set(calls.map(job=>job.region))].sort((a,b)=>a.localeCompare(b,'es')),employers:[...employers].map(([id,label])=>({id,label})).sort((a,b)=>a.label.localeCompare(b.label,'es'))},inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>300,jobs:selected.slice(0,300).map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)});
     }
     if(parsed.pathname==='/api/job') {
-      if(params.getAll('id').length!==1||!params.get('id')||params.get('id').length>120)throw new TypeError('ID inválido');
+      if(params.getAll('id').length!==1||!validOfferId(params.get('id')))throw new TypeError('ID inválido');
       const job=await detail(params.get('id'));
       return json(withEmployment(job)??{error:'Oferta no disponible'},job?200:404);
     }

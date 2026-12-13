@@ -3,6 +3,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {categoryFacets,employerFacet,searchCalls} from './public/catalog.mjs';
 import {summaryFields,projectFields,mapSummaries,countMappedJobs,mappedBounds} from './public/job-projections.mjs';
 import {isOfferOnDay,newestOfferFirst,readTodayFilter} from './public/today-offers.mjs';
+import {validOfferId} from './public/search-share.mjs';
 function parseFilters(params) {
   const filters=readEmploymentFilters(params);
   Object.assign(filters,readTodayFilter(params));
@@ -32,6 +33,7 @@ export function createJobStore(path,publicJobs=()=>[]) {
     if(cached && signature===nextSignature) return cached;
     const catalog=JSON.parse(await readFile(path,'utf8'));
     if(!Array.isArray(catalog.calls)) throw new Error('Catálogo inválido');
+    if(catalog.detailShardSize||catalog.calls.some(job=>!Array.isArray(job.paragraphs)))throw new TypeError('Se requiere el catálogo completo: usa calls-full.json, no el índice de búsqueda.');
     const next={catalog,byId:new Map(catalog.calls.map(job=>[job.id,job]))};
     cached=next;signature=nextSignature;
     return next;
@@ -53,7 +55,7 @@ export function createJobStore(path,publicJobs=()=>[]) {
       return {checkedAt:catalog.checkedAt,sources:[...new Set(calls.map(job=>job.source))],facets,inventoryTotal:calls.length,inventoryMappedTotal:countMappedJobs(calls),catalogTotal:selectedNational.length,catalogMappedTotal:countMappedJobs(selectedNational),nationalMapBounds:mappedBounds(selectedNational),todayTotal:todayMatches.length,total:selected.length,truncated:selected.length>300,jobs:selected.slice(0,300).map(job=>projectFields(job,summaryFields)),mapJobs:mapSummaries(selected)};
     },
     async detail(id) {
-      if(typeof id!=='string' || !id || id.length>120) throw new TypeError('Parámetros de detalle inválidos');
+      if(!validOfferId(id)) throw new TypeError('Parámetros de detalle inválidos');
       const {byId}=await load();
       return withEmployment(publicJobs().find(job=>job.id===id)??byId.get(id)??null);
     },
