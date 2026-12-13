@@ -51,7 +51,7 @@ test('rechaza un índice de búsqueda sin textos completos antes de servir tarje
 }));
 test('limita la transferencia y detecta cambios de snapshot sin reiniciar',()=>fixture(async(store,path)=>{
  await writeFile(path,JSON.stringify({checkedAt:'2026-10-16',calls:Array.from({length:350},(_,i)=>job(`job-${i}`,[-1,38]))}));
- const first=await store.query(new URLSearchParams({bounds:'-2,37,0,39'}));assert.equal(first.total,350);assert.equal(first.jobs.length,300);assert.equal(first.truncated,true);
+ const first=await store.query(new URLSearchParams({bounds:'-2,37,0,39'}));assert.equal(first.total,350);assert.equal(first.jobs.length,50);assert.equal(first.truncated,true);
  assert.equal(first.mapJobs.length,350);
  assert.ok(first.mapJobs.every((item:{location?:{point?:number[]}})=>item.location?.point));
  await writeFile(path,JSON.stringify({checkedAt:'2026-10-17',calls:[job('new',[-1,38])]}));
@@ -78,14 +78,14 @@ test('el servidor local aplica el filtro de empresa al total nacional y al mapa'
  assert.deepEqual(page.jobs.map(item=>item.id),['direct-company']);
  assert.deepEqual(page.facets.employers.find(item=>item.id==='empresa-distinta'),{id:'empresa-distinta',label:'Empresa distinta'});
 }));
-test('ofertas del día filtra el catálogo completo antes del límite de 300 y actualiza los puntos',()=>fixture(async(_store,path)=>{
+test('ofertas del día filtra el catálogo completo antes de paginar y actualiza los puntos',()=>fixture(async(_store,path)=>{
  const old=Array.from({length:300},(_,i)=>({...job(`old-${i}`,[-1,38]),publishedAt:'2026-10-01'}));
  const today=[{...job('today-map',[-1,38]),publishedAt:'2026-10-21'},{...job('today-list',null),publishedAt:'2026-10-21T10:00:00Z'}];
  await writeFile(path,JSON.stringify({checkedAt:'2026-10-22',calls:[...old,...today]}));
  const store=createJobStore(path);
  const params=new URLSearchParams({day:'2026-10-21',bounds:'-2,37,0,39'});
  const all=await store.query(params);
- assert.equal(all.total,301);assert.equal(all.todayTotal,1);assert.equal(all.jobs.length,300);
+ assert.equal(all.total,301);assert.equal(all.todayTotal,1);assert.equal(all.jobs.length,50);
  params.set('onlyToday','1');
  const news=await store.query(params);
  assert.equal(news.total,1);assert.deepEqual(news.jobs.map(item=>item.id),['today-map']);
@@ -94,4 +94,43 @@ test('ofertas del día filtra el catálogo completo antes del límite de 300 y a
  const national=await store.query(params);
  assert.equal(national.total,2);assert.deepEqual(national.jobs.map(item=>item.id),['today-list','today-map']);
  await assert.rejects(store.query(new URLSearchParams({onlyToday:'1'})),/día/i);
+}));
+
+test('la paginación recorre todas las ofertas sin omisiones y conserva todos los puntos',()=>fixture(async(store,path)=>{
+ const calls=Array.from({length:123},(_,i)=>job(`page-${i}`,[-1,38]));
+ await writeFile(path,JSON.stringify({checkedAt:'2026-12-13',calls}));
+ const staticFetch=createStaticDataFetch({fetchImpl:async()=>new Response(JSON.stringify({checkedAt:'2026-12-13',calls}))});
+ for(const query of [async(p:string)=>store.query(new URLSearchParams(p)),async(p:string)=>(await staticFetch('/api/jobs?'+p)).json()]){
+  const ids:string[]=[];
+  for(let n=1;n<=3;n++){
+   const result=await query('page='+n);
+   assert.equal(result.page,n);assert.equal(result.pageCount,3);assert.equal(result.pageSize,50);assert.equal(result.total,123);assert.equal(result.mapJobs.length,123);
+   assert.equal(result.jobs.length,n===3?23:50);ids.push(...result.jobs.map((x:{id:string})=>x.id));
+  }
+  assert.deepEqual(ids,calls.map(x=>x.id));assert.equal(new Set(ids).size,123);
+  assert.equal((await query('page=999')).page,3);
+  assert.equal((await query('q=absent&page=2')).page,1);
+  for(const p of ['page=0','page=-1','page=1.5','page=x','page=1&page=2','page=9007199254740992'])await assert.rejects(query(p),/Parámetros/);
+ }
+}));
+
+test('radio y distancia se aplican antes de paginar y tienen paridad local/estática',()=>fixture(async(store,path)=>{
+ const calls=[...Array.from({length:70},(_,i)=>job('far-'+i,[-3,40])),...Array.from({length:61},(_,i)=>job('near-'+i,[-1,38]))];
+ const catalog={checkedAt:'2026-12-13',calls};await writeFile(path,JSON.stringify(catalog));
+ const staticFetch=createStaticDataFetch({fetchImpl:async()=>new Response(JSON.stringify(catalog))});
+ const params='origin=-1,38&radiusKm=10&page=2';
+ const local=await store.query(new URLSearchParams(params)),remote=await(await staticFetch('/api/jobs?'+params)).json();
+ assert.deepEqual(JSON.parse(JSON.stringify(local)),remote);assert.equal(local.total,61);assert.equal(local.jobs.length,11);assert.equal(local.mapJobs.length,61);assert.equal(local.jobs[0].id,'near-50');
+}));
+
+test('sin punto y ofertas del día filtran antes de recorrer sus páginas',()=>fixture(async(store,path)=>{
+ const calls=[...Array.from({length:62},(_,i)=>({...job('unknown-'+i,null),publishedAt:'2026-12-13'})),...Array.from({length:80},(_,i)=>({...job('older-'+i,[-1,38]),publishedAt:'2026-12-01'}))];
+ const catalog={checkedAt:'2026-12-13',calls};await writeFile(path,JSON.stringify(catalog));
+ const staticFetch=createStaticDataFetch({fetchImpl:async()=>new Response(JSON.stringify(catalog))});
+ for(const prefix of ['withoutLocation=1','day=2026-12-13&onlyToday=1']){
+  const params=prefix+'&page=2';
+  const local=await store.query(new URLSearchParams(params)),remote=await(await staticFetch('/api/jobs?'+params)).json();
+  assert.deepEqual(JSON.parse(JSON.stringify(local)),remote);assert.equal(local.total,62);assert.equal(local.jobs.length,12);assert.equal(local.rangeStart,51);assert.equal(local.rangeEnd,62);assert.ok(local.jobs.every(j=>String(j.id).startsWith('unknown-')));
+ }
+ for(const params of ['origin=NaN,38','origin=-1,38&origin=0,0','radiusKm=10','origin=-1,38&radiusKm=-1'])await assert.rejects(store.query(new URLSearchParams(params)),/Parámetros/);
 }));
