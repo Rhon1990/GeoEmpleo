@@ -118,7 +118,7 @@ test('Randstad conserva modalidad, jornada y contrato de los objetos oficiales s
  const fetchImpl=(async()=>new Response(JSON.stringify({pagination:{page:0,elements:300,totalCount:4,pageCount:1,totalPages:1,hasNext:false,hasPrev:false},result}),{headers:{'content-type':'application/json'}})) as typeof fetch;
  const jobs=await fetchRandstadOffers(checkedAt,resolveCity,fetchImpl);
  assert.deepEqual(jobs[0]?.employmentHints,{modality:'Presencial',schedule:'Jornada completa',contract:'Temporal'});
- assert.equal(jobs[1]?.location,null);
+ assert.deepEqual(jobs[1]?.location?.point,[-3.70,40.42]);
  assert.ok(jobs[2]?.location);assert.ok(jobs[3]?.location);
  const {employmentConditions}=await import('../apps/web-preview/public/employment.mjs');
  assert.deepEqual(jobs.map(x=>employmentConditions(x).modality),['onsite','remote','hybrid',null]);

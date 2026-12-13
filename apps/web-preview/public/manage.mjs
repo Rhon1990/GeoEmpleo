@@ -1,3 +1,4 @@
+import {initializeConsentedPageAnalytics} from './analytics.mjs?v=20261213-coverage';
 function parseCredentials(hash) {
   const params=new URLSearchParams(hash.startsWith('#')?hash.slice(1):hash);
   const id=params.get('id');
@@ -47,7 +48,7 @@ const stateLabels={
   withdrawn:'Retirada. Ya no aparece en nuevas consultas.',
 };
 
-export async function initializeManagement(doc=document,{fetchImpl=fetch,locationLike=window.location,historyLike=window.history}={}) {
+export async function initializeManagement(doc=document,{fetchImpl=fetch,track=()=>{},locationLike=window.location,historyLike=window.history}={}) {
   const status=doc.querySelector('#management-status');
   const panel=doc.querySelector('#withdraw-panel');
   const confirmation=doc.querySelector('#confirm-withdraw');
@@ -61,17 +62,22 @@ export async function initializeManagement(doc=document,{fetchImpl=fetch,locatio
   };
   try{
     credentials=consumeManagementCredentials(locationLike,historyLike);
-    render(await loadSubmissionStatus(credentials,fetchImpl));
-  }catch(error){status.textContent=error.message;panel.hidden=true;return;}
+    render(await loadSubmissionStatus(credentials,fetchImpl));track('manage_loaded');
+  }catch(error){track('manage_error');status.textContent=error.message;panel.hidden=true;return;}
   confirmation.addEventListener('change',()=>{button.disabled=!confirmation.checked;});
   button.addEventListener('click',async()=>{
     if(!confirmation.checked)return;
-    button.disabled=true;status.textContent='Retirando la oferta…';
+    track('manage_withdraw');button.disabled=true;status.textContent='Retirando la oferta…';
     try{
       const result=await withdrawSubmission(credentials,confirmation.checked,fetchImpl);
-      render({...result,title:doc.querySelector('#offer-title').textContent});
-    }catch(error){status.textContent=error.message;button.disabled=!confirmation.checked;}
+      render({...result,title:doc.querySelector('#offer-title').textContent});track('manage_withdraw_success');
+    }catch(error){track('manage_error');status.textContent=error.message;button.disabled=!confirmation.checked;}
   });
 }
 
-if(typeof document!=='undefined')void initializeManagement();
+if(typeof document!=='undefined'){
+  let ready;
+  const track=action=>{ready??=initializeConsentedPageAnalytics();void ready.then(controller=>controller.track('ui_action',{action}));};
+  initializeManagement(document,{track});
+  ready??=initializeConsentedPageAnalytics();
+}

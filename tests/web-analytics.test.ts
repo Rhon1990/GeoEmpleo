@@ -168,3 +168,37 @@ test('los eventos de novedades desde la última visita ya no se emiten',async()=
   assert.equal(await controller.track('new_offers_viewed'),false);
   assert.deepEqual(h.calls.filter(([kind])=>kind==='event'),[]);
 });
+
+test('las acciones de ofertas y publicación están permitidas sin datos privados',async()=>{
+  const h=createHarness();
+  const controller=createAnalyticsController({config,storage:h.storage as unknown as Storage,loadSdk:async()=>h.sdk,location:{pathname:'/gestionar',hash:'#token=secreto'} as Location});
+  await controller.accept();
+  assert.equal(await controller.track('filter_used',{filter_type:'without_location'}),true);
+  for(const action of ['save_offer','remove_saved_offer','share_offer','share_offer_completed','share_offer_failed','open_offer_location','open_offer_options','open_help','start_exploring','open_about','open_site_menu','open_privacy','open_sources','open_publish','close_detail','recover_results','publish_search_locality','publish_select_locality','publish_open_map','publish_submit','publish_success','publish_error','publish_copy_link','manage_loaded','manage_error','manage_withdraw','manage_withdraw_success']){
+    assert.equal(await controller.track('ui_action',{action}),true);
+    assert.equal(await controller.track('ui_action',{action,token:'secreto'}),false);
+  }
+  const init=h.calls.find(([kind])=>kind==='init')?.[1];
+  assert.equal(init.analyticsConfig.page_location,'https://geoempleo360.com/gestionar');
+  assert.equal(init.analyticsConfig.page_referrer,'');
+  assert.doesNotMatch(JSON.stringify(h.calls),/secreto/);
+});
+
+test('páginas secundarias respetan consentimiento y exclusión de pruebas',async()=>{
+  const {initializeConsentedPageAnalytics}=await import('../apps/web-preview/public/analytics.mjs');
+  for(const [hostname,preference] of [['geoempleo360.com','rejected'],['127.0.0.1','accepted']]){
+    const h=createHarness(preference);
+    const controller=await initializeConsentedPageAnalytics({location:{hostname,pathname:'/publicar'} as Location,storage:h.storage as unknown as Storage,loadSdk:async()=>h.sdk,fetchImpl:async()=>{throw new Error('No debe solicitar configuración');}});
+    assert.equal(await controller.track('ui_action',{action:'publish_submit'}),false);
+    assert.deepEqual(h.calls,[]);
+  }
+});
+
+test('la página secundaria mide su vista una vez y omite consultas y tokens',async()=>{
+  const {initializeConsentedPageAnalytics}=await import('../apps/web-preview/public/analytics.mjs');
+  const h=createHarness('accepted');
+  const controller=await initializeConsentedPageAnalytics({location:{hostname:'geoempleo360.com',pathname:'/gestionar',search:'?email=privado',hash:'#token=privado'} as Location,storage:h.storage as unknown as Storage,loadSdk:async()=>h.sdk,fetchImpl:async()=>new Response(JSON.stringify({firebaseAnalytics:config}),{headers:{'content-type':'application/json'}})});
+  assert.equal(await controller.track('ui_action',{action:'manage_loaded'}),true);
+  assert.deepEqual(h.calls.filter(([kind])=>kind==='event').map(([, ,name,params])=>[name,params]),[['page_view',{page_path:'/gestionar'}],['ui_action',{action:'manage_loaded'}]]);
+  assert.doesNotMatch(JSON.stringify(h.calls),/privado|token|email/);
+});

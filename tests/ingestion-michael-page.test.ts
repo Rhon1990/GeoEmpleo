@@ -76,6 +76,14 @@ test('sitúa una ciudad única aunque el listado omita la provincia',async()=>{
  assert.equal(jobs[0]?.province,'Madrid');
 });
 
+test('sitúa una capital indicada explícitamente como Ciudad sin confundirla con toda la provincia',async()=>{
+ const barcelona={city:'Barcelona',province:'Barcelona',region:'Cataluña',location:{point:[2.17,41.39] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org',sourceUpdatedAt:null,note:'aproximada'}};
+ const fetchImpl=(async()=>new Response(page(card(7143000,'Barcelona Ciudad'),1),{headers:{'content-type':'text/html'}})) as typeof fetch;
+ const jobs=await fetchMichaelPageOffers(checkedAt,name=>name==='Barcelona'?barcelona:null,fetchImpl);
+ assert.deepEqual(jobs[0]?.location?.point,[2.17,41.39]);
+ assert.equal(jobs[0]?.city,'Barcelona');
+});
+
 test('omite una ficha sin referencia JN estable sin invalidar la página completa',()=>{
  const atypical=card(7143000,'Barcelona','/job-detail/administrativo-comercial-con-catal%C3%A1n-c2/ref/1');
  const result=parseMichaelPageListing(page(atypical+card(7143001),2),0);

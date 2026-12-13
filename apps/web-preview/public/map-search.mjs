@@ -1,8 +1,8 @@
-import {isPoint,matchesGeography} from './geography.mjs';
+import {isPoint,matchesGeography,hasMapLocation} from './geography.mjs';
 
 /** @param {any} page @param {any} origin @param {any} radiusKm @param {number[]|null} [bounds] */
 export function visibleMapJobs(page,origin,radiusKm,bounds=null) {
-  return (page?.mapJobs??page?.jobs??[]).filter(job=>matchesGeography(job,{origin,radiusKm,bounds}));
+  return (page?.mapJobs??page?.jobs??[]).filter(job=>hasMapLocation(job)&&matchesGeography(job,{origin,radiusKm,bounds}));
 }
 
 export function searchGeography(origin,radiusValue,hasTerritory=false) {
@@ -11,8 +11,8 @@ export function searchGeography(origin,radiusValue,hasTerritory=false) {
   return {origin,radiusKm:origin&&Number.isFinite(distance)&&distance>0?distance:null};
 }
 
-export function hasActiveSearchFilters({query='',territory='',category='',employer='',modality='',schedule='',contract='',radius='',originSource='none',todayOnly=false}={}) {
-  return Boolean(query||territory||category||employer||modality||schedule||contract||(radius&&radius!=='0')||originSource==='manual'||todayOnly);
+export function hasActiveSearchFilters({query='',territory='',category='',employer='',modality='',schedule='',contract='',radius='',originSource='none',todayOnly=false,withoutLocation=false}={}) {
+  return Boolean(query||territory||category||employer||modality||schedule||contract||(radius&&radius!=='0')||originSource==='manual'||todayOnly||withoutLocation);
 }
 
 export function originSearchTransition(point) {

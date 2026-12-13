@@ -7,9 +7,9 @@ const row=(id:string,location=['Madrid'])=>({guid:`${id}_es`,requisitionId:id,ti
   jobDetailUrl:`https://www.accenture.com/{0}/careers/jobdetails?id=${id}_es&title=Puesto`,
   jobDescription:'<p>Oferta concreta.</p>',location,remoteType:'',updateDate:'2026-12-10T12:00:00Z'});
 const response=(rows:unknown[],total:number)=>new Response(JSON.stringify({data:rows,totalHits:{total}}),{headers:{'content-type':'application/json'}});
-const resolveCity=(city:string)=>city==='Madrid'?{province:'Madrid',region:'Comunidad de Madrid',location:{lat:40.42,lng:-3.7}}:null;
+const resolveCity=(city:string)=>city==='Madrid'?{city:'Madrid',province:'Madrid',region:'Comunidad de Madrid',location:{point:[-3.7,40.42] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/madrid',sourceUpdatedAt:null,note:'municipal'}}:null;
 
-test('Accenture captura todas las páginas oficiales y solo sitúa municipios únicos',async()=>{
+test('Accenture captura todas las páginas oficiales y sitúa cada municipio español verificable',async()=>{
   const seen:number[]=[];
   const client=async(input:RequestInfo|URL,init?:RequestInit)=>{
     assert.equal(String(input),'https://www.accenture.com/api/accenture/elastic/findjobs');
@@ -24,7 +24,7 @@ test('Accenture captura todas las páginas oficiales y solo sitúa municipios ú
   assert.equal(jobs[0]?.id,'ACCENTURE-10000');
   assert.equal(jobs[0]?.sourceUrl,'https://www.accenture.com/es-es/careers/jobdetails?id=10000_es&title=Puesto');
   assert.equal(jobs[0]?.dateKind,'observed');
-  assert.equal(jobs[100]?.location,null);
+  assert.deepEqual(jobs[100]?.location?.point,[-3.7,40.42]);
 });
 
 test('Accenture rechaza páginas incompletas, IDs repetidos y enlaces ajenos',async()=>{
@@ -34,4 +34,25 @@ test('Accenture rechaza páginas incompletas, IDs repetidos y enlaces ajenos',as
   await assert.rejects(run([row('10000'),row('10000')],2),/repetido/);
   await assert.rejects(run([{...row('10000'),jobDetailUrl:'https://example.org/careers/jobdetails?id=10000_es'}],1),/URL Accenture/);
   await assert.rejects(run([{...row('10000'),country:'Portugal'}],1),/país Accenture/);
+});
+
+test('Accenture conserva la modalidad remota y el punto municipal de la ciudad publicada',async()=>{
+  const jobs=await fetchAccentureCorporateOffers(checkedAt,resolveCity as never,
+    (async()=>response([{...row('10000'),remoteType:'Remote'}],1)) as typeof fetch);
+  assert.equal(jobs[0]?.regime,'Remoto');
+  assert.equal(jobs[0]?.city,'Madrid');
+  assert.deepEqual(jobs[0]?.location?.point,[-3.7,40.42]);
+});
+
+test('Accenture separa las provincias declaradas dentro de la oferta sin inventar municipios',async()=>{
+  const posting={...row('14315454',['Alicante','Murcia']),remoteType:'Remote',
+    jobDescription:'<p>Buscamos profesionales que estén localizados en una de estas provincias: Alicante, Castellón o Murcia.</p>'};
+  const jobs=await fetchAccentureCorporateOffers(checkedAt,resolveCity as never,
+    (async()=>response([posting],1)) as typeof fetch);
+  assert.deepEqual(jobs.map(job=>job.city),['Provincia de Alicante','Provincia de Castellón','Provincia de Murcia']);
+  assert.deepEqual(jobs.map(job=>job.province),['Alicante','Castellón','Murcia']);
+  assert.ok(jobs.every(job=>job.regime==='Remoto'&&job.location?.precision==='region'&&job.sourceUrl===jobs[0]?.sourceUrl));
+  assert.deepEqual(jobs.map(job=>job.location?.point),[
+    [-0.748411,38.365645],[-0.061776,40.251664],[-1.672115,38.064424],
+  ]);
 });

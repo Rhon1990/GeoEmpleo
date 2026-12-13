@@ -57,12 +57,15 @@ test('Lever admite Madrid, Spain en los nuevos tablones oficiales', () => {
   }
 });
 
-test('Lever no coloca puntos en puestos remotos o de varias localidades', () => {
+test('Lever replica sedes españolas y conserva la localidad declarada de puestos remotos', () => {
   const remote = { ...offer, workplaceType: 'remote' };
   const multi = { ...offer, id: 'bc3b0b89-b62c-49b9-8470-5f2a10dd4e1f', hostedUrl: 'https://jobs.lever.co/jobandtalent/bc3b0b89-b62c-49b9-8470-5f2a10dd4e1f', categories: { ...offer.categories, allLocations: ['Madrid HQ, ES', 'Barcelona, ES'] } };
-  const jobs = adaptLeverOffers([remote, multi], checkedAt, () => { throw new Error('No debe geocodificar'); }, board);
-  assert.equal(jobs.length, 2);
-  assert.ok(jobs.every(job => job.location === null));
+  const jobs = adaptLeverOffers([remote, multi], checkedAt, city => city==='Madrid'?{point:[-3.7,40.4],precision:'municipality',sourceUrl:'https://example.org/madrid',sourceUpdatedAt:null,note:'municipal'}
+    :city==='Barcelona'?{point:[2.17,41.38],precision:'municipality',sourceUrl:'https://example.org/barcelona',sourceUpdatedAt:null,note:'municipal'}:null, board);
+  assert.equal(jobs.length, 3);
+  assert.deepEqual(jobs[0]?.location?.point,[-3.7,40.4]);
+  assert.deepEqual(jobs.slice(1).map(job=>job.location?.point),[[-3.7,40.4],[2.17,41.38]]);
+  assert.equal(new Set(jobs.map(job=>job.id)).size,3);
 });
 
 test('Lever rechaza URLs ajenas y duplicados, e ignora destinos fuera de España', () => {

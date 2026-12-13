@@ -2,6 +2,8 @@ import type {PublicJob} from '../model.ts';
 import {dateInSpain,htmlToParagraphs} from '../normalize.ts';
 import {fetchJson,retryRateLimited} from '../http.ts';
 import type {CityResolver} from './bizneo.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
+import {canonicalSpanishProvince} from '../national-geography.ts';
 
 const host='accenture.wd103.myworkdayjobs.com';
 const base=`https://${host}`;
@@ -46,6 +48,14 @@ export function accentureFailureReason(error:unknown):string {
 function record(value:unknown):Record<string,unknown> {
   if(!value||typeof value!=='object'||Array.isArray(value)) throw new TypeError('Formato Workday inválido');
   return value as Record<string,unknown>;
+}
+
+function declaredProvinces(paragraphs:readonly string[]) {
+  const text=paragraphs.join(' ');
+  const names=/\b(?:localizad[oa]s? en una de estas provincias|ubicad[oa]s? en las provincias):\s*([^.!?]+)/i.exec(text)?.[1];
+  if(!names)return [];
+  const parts=names.split(/\s*,\s*|\s+o\s+/i).map(value=>canonicalSpanishProvince(value.trim()));
+  return parts.length>1&&parts.every(Boolean)?parts.map(value=>value!.name):[];
 }
 
 function jobPath(value:unknown):{path:string;id:string} {
@@ -110,6 +120,17 @@ export function adaptAccentureDetail(offer:AccentureListedOffer,input:unknown,ch
     location:resolved?.location??null};
 }
 
+function expandedAccentureDetail(offer:AccentureListedOffer,input:unknown,checkedAt:string,resolveCity:CityResolver):PublicJob[] {
+  const job=adaptAccentureDetail(offer,input,checkedAt,resolveCity);
+  if(!job)return [];
+  const info=record(record(input).jobPostingInfo);
+  const additional=Array.isArray(info.additionalLocations)?info.additionalLocations:[];
+  if(!additional.length||additional.some(value=>typeof value!=='string'))return [job];
+  const cities=[String(info.location??''),...additional].map(value=>value.split(',')[0]?.trim()??'').filter(Boolean);
+  const spanish=cities.filter(city=>resolveCity(city));
+  return spanish.length?replicateJobAtLocations(job,spanish.map(city=>({city})),resolveCity):[job];
+}
+
 async function postListing(payload:Record<string,unknown>,fetchImpl:typeof fetch):Promise<unknown> {
   const response=await retryRateLimited(()=>fetchImpl(endpoint,{method:'POST',headers:{accept:'application/json','content-type':'application/json'},
     body:JSON.stringify(payload),redirect:'error',signal:AbortSignal.timeout(40_000)}),
@@ -157,9 +178,9 @@ async function fetchAccentureSnapshot(checkedAt:string,resolveCity:CityResolver,
     if(i&&fetchImpl===fetch)await new Promise(resolve=>setTimeout(resolve,500));
     const batch=await Promise.all(offers.slice(i,i+2).map(async offer=>{
       const path=`/wday/cxs/accenture/AccentureCareers${offer.path}`;
-      return adaptAccentureDetail(offer,await fetchJson(`${base}${path}`,{fetchImpl:rateLimitedFetch,maxBytes:2_000_000}),checkedAt,resolveCity);
+      return expandedAccentureDetail(offer,await fetchJson(`${base}${path}`,{fetchImpl:rateLimitedFetch,maxBytes:2_000_000}),checkedAt,resolveCity);
     }));
-    jobs.push(...batch.filter((job):job is PublicJob=>job!==null));
+    jobs.push(...batch.flat());
   }
   if(!jobs.length) throw new TypeError('No hay ofertas españolas de Accenture');
   return jobs;
@@ -213,14 +234,21 @@ export async function fetchAccentureCorporateOffers(checkedAt:string,resolveCity
       const city=locations.join(', ');
       const remote=info.remoteType==='Remote';
       const resolved=locations.length===1&&!remote?resolveCity(locations[0]!.trim()):null;
-      jobs.push({kind:'job',sourceId:'workday-accenture',source:'Accenture · portal oficial',id:`ACCENTURE-${id}`,
+      const job:PublicJob={kind:'job',sourceId:'workday-accenture',source:'Accenture · portal oficial',id:`ACCENTURE-${id}`,
         title:info.title.trim(),employer:'Accenture',city,province:resolved?.province??'Sin verificar',
         region:resolved?.region??'España',category:'tecnologia',categoryLabel:'Tecnología y consultoría',
         regime:remote?'Remoto':'Oferta de empleo',places:null,paragraphs,sourceUrl:url.href,
         publishedAt:dateInSpain(checkedAt),dateKind:'observed',checkedAt,closingDate:null,salary:null,
-        applicationRegistration:'external_required',selection:null,location:resolved?.location??null});
+        applicationRegistration:'external_required',selection:null,location:resolved?.location??null};
+      const provinces=declaredProvinces(paragraphs);
+      if(provinces.length){
+        jobs.push(...replicateJobAtLocations(job,provinces.map(province=>({city:`Provincia de ${province}`,provinceHint:province})),()=>null));
+        continue;
+      }
+      const spanish=locations.map(value=>value.trim()).filter(value=>resolveCity(value));
+      jobs.push(...(spanish.length?replicateJobAtLocations(job,spanish.map(city=>({city})),resolveCity):[job]));
     }
   }
-  if(jobs.length!==total) throw new TypeError('Paginación Accenture incompleta');
+  if(ids.size!==total) throw new TypeError('Paginación Accenture incompleta');
   return jobs;
 }

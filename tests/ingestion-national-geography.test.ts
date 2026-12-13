@@ -34,6 +34,29 @@ test('prefiere el nombre oficial de Calahorra frente a alias de otras localidade
   assert.deepEqual(result?.location?.point, [-1.96521, 42.30506]);
 });
 
+test('España no se geocodifica como una localidad homónima del nomenclátor',async()=>{
+  const gazetteer=await loadNationalGazetteer(gazetteerUrl);
+  assert.equal(createNationalCityResolver(gazetteer.places)('España'),null);
+  assert.equal(createNationalPlaceResolver(gazetteer.places)('España','Ceuta'),null);
+});
+
+test('prefiere el municipio homónimo frente a un barrio de otra provincia sin pista provincial', async () => {
+  const gazetteer = await loadNationalGazetteer(gazetteerUrl);
+  const resolveCity = createNationalCityResolver(gazetteer.places);
+  assert.equal(resolveCity('Bilbao')?.province, 'Vizcaya');
+  assert.equal(resolveCity('Valencia')?.province, 'Valencia');
+  assert.equal(resolveCity('Bilbao', 'Madrid')?.province, 'Madrid');
+});
+
+test('reconoce artículos pospuestos del portal Randstad con provincia confirmada', async () => {
+  const gazetteer = await loadNationalGazetteer(gazetteerUrl);
+  const resolveCity = createNationalCityResolver(gazetteer.places);
+  assert.equal(resolveCity("Hospitalet de Llobregat (L')", 'Barcelona')?.city, "L'Hospitalet de Llobregat");
+  assert.equal(resolveCity('Palmas de Gran Canaria (Las)', 'Las Palmas')?.city, 'Las Palmas de Gran Canaria');
+  assert.equal(resolveCity('Prat de Llobregat (El)', 'Barcelona')?.city, 'El Prat de Llobregat');
+  assert.equal(resolveCity("Hospitalet De Llobregat, L'", 'Barcelona')?.city, "L'Hospitalet de Llobregat");
+});
+
 test('normaliza acentos y variantes bilingües separadas por barra', async () => {
   const gazetteer = await loadNationalGazetteer(gazetteerUrl);
   const resolvePlace = createNationalPlaceResolver(gazetteer.places);

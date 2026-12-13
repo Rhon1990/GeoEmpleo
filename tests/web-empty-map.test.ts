@@ -43,7 +43,7 @@ test('ambas API encuadran todas las coincidencias fuera del viewport y respetan 
  try{
   const base={kind:'job',employer:'Demo',source:'Demo',sourceId:'demo',category:'tech',categoryLabel:'Tecnología',title:'Analista',province:'Madrid',region:'Madrid',city:'Madrid',publishedAt:'2026-12-01',checkedAt:'2026-12-01T04:00:00Z',employmentHints:{modality:'Teletrabajo'}};
   const calls=[{...base,id:'a',location:{point:[-3.7,40.4]}},{...base,id:'b',region:'Andalucía',province:'Sevilla',city:'Sevilla',location:{point:[-5.9,37.4]}},{...base,id:'c',location:null},{...base,id:'old',publishedAt:'2026-11-01',location:{point:[-15,28]}},{...base,id:'onsite',employmentHints:{modality:'Presencial'},location:{point:[2,42]}}];
-  const data={checkedAt:'2026-12-01T04:00:00Z',calls};const path=join(dir,'calls.json');await writeFile(path,JSON.stringify(data));
+  const data={checkedAt:'2026-12-01T04:00:00Z',calls:calls.map(job=>({...job,paragraphs:['Detalle de prueba']}))};const path=join(dir,'calls.json');await writeFile(path,JSON.stringify(data));
   const local=createJobStore(path),staticFetch=createStaticDataFetch({fetchImpl:async()=>new Response(JSON.stringify(data))});
   for(const [suffix,expected,total]of [['',[-15,28,-3.7,40.4],4],['&day=2026-12-01&onlyToday=1',[-5.9,37.4,-3.7,40.4],3],['&city=Madrid&day=2026-12-01&onlyToday=1',[-3.7,40.4,-3.7,40.4],2],['&q=missing',null,0]] as const){
    const params=new URLSearchParams('modality=remote&bounds=0,0,1,1'+suffix);

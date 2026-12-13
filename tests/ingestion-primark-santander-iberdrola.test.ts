@@ -74,6 +74,17 @@ test('Workday rechaza una captura paginada incompleta',async()=>{
   return new Response(JSON.stringify({total:21,jobPostings:rows}),{headers:{'content-type':'application/json'}});
  }),/incompleta/);
 });
+test('Workday excluye todas las sedes de una ficha con país extranjero aunque el listado filtre España',async()=>{
+ const path='/job/Coatzacoalcos/MEX-Cajero-Sucursal_Req1548390';
+ let resolved=0;
+ const jobs=await fetchWorkdayOffers(santanderBoard,checkedAt,()=>{resolved++;return null;},async input=>{
+  const detail=String(input).endsWith(path);
+  return new Response(JSON.stringify(detail?{jobPostingInfo:{jobReqId:'Req1548390',title:'MEX Cajero Sucursal',country:{descriptor:'Mexico',id:'mexico-id'},jobRequisitionLocation:{country:{alpha2Code:'MX'}},location:'Coatzacoalcos',additionalLocations:['Isla','Minatitlán'],externalUrl:'https://santander.wd3.myworkdayjobs.com/SantanderCareers'+path}}:{total:1,jobPostings:[{title:'MEX Cajero Sucursal',externalPath:path,bulletFields:['Req1548390'],locationsText:'3 Locations'}]}),{headers:{'content-type':'application/json'}});
+ });
+ assert.deepEqual(jobs,[]);
+ assert.equal(resolved,0);
+});
+
 test('Workday reintenta una respuesta 429 transitoria antes de descartar la fuente',async()=>{
  let requests=0;
  const jobs=await fetchWorkdayOffers(santanderBoard,checkedAt,resolveCity,async()=>{

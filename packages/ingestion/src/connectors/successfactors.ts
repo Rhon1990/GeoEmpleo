@@ -5,6 +5,8 @@ import { canonicalSpanishProvince } from '../national-geography.ts';
 import type { CityResolver } from './bizneo.ts';
 import { approximateMunicipalNote } from './shared.ts';
 import { attribute, descendants, documentOf, hasClass, innerHtml, textOf } from './html-dom.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
+import {resolveLocationFields} from './location-fields.ts';
 
 export interface SuccessFactorsBoard {
   readonly sourceId:string;
@@ -36,6 +38,7 @@ export interface SuccessFactorsListedOffer {
   readonly provinceHint:string|null;
   readonly listedDate:string;
   readonly ambiguousLocation:boolean;
+  readonly listedLocations?:readonly string[];
 }
 
 function validatedJobUrl(raw:string,board:SuccessFactorsBoard):string {
@@ -47,7 +50,7 @@ function validatedJobUrl(raw:string,board:SuccessFactorsBoard):string {
 }
 
 function countrySuffix(raw:string):{index:number;code:string;multiple:boolean}|null {
-  const match=/,\s*([A-Z]{2})(?:,\s*\d{1,5})?(\s*\+\s*\d+\s+(?:more|más)\s*(?:…|\.\.\.)?)?\s*$/iu.exec(raw);
+  const match=/,\s*([A-Z]{2})(?:,\s*(?=[A-Z0-9 -]*\d)[A-Z0-9][A-Z0-9 -]{0,11})?(\s*\+\s*\d+\s+(?:more|más)\s*(?:…|\.\.\.)?)?\s*$/iu.exec(raw);
   return match?{index:match.index,code:match[1]!.toUpperCase(),multiple:Boolean(match[2])}:null;
 }
 
@@ -66,6 +69,21 @@ function locationParts(raw:string):{city:string;provinceHint:string|null;ambiguo
     return {city:parts[0]!,provinceHint:parts[1]!,ambiguousLocation:Boolean(suffix?.multiple)};
   }
   return {city:withoutCountry||normalized,provinceHint:null,ambiguousLocation:true};
+}
+
+function verifiedKpmgLocation(raw:string,board:SuccessFactorsBoard):{city:string;provinceHint:string|null;ambiguousLocation:boolean}|null {
+  if(board.sourceId!=='successfactors-kpmg')return null;
+  return /^Barcelona L'Hospitalet de Llob,\s*ES,\s*08908$/iu.test(raw.trim())
+    ?{city:"L'Hospitalet de Llobregat",provinceHint:'Barcelona',ambiguousLocation:false}:null;
+}
+
+function explicitListedLocations(raw:string):string[]|null {
+  const suffix=countrySuffix(raw);
+  if(suffix?.code!=='ES'||suffix.multiple)return null;
+  const parts=raw.slice(0,suffix.index).split(',').map(part=>part.trim()).filter(Boolean);
+  if(parts.length<2||parts.some(part=>/^[A-Z]{1,2}$/.test(part)))return null;
+  if(parts.length===2&&!canonicalSpanishProvince(parts[0]!)&&canonicalSpanishProvince(parts[1]!))return null;
+  return parts;
 }
 
 function cityMentionedInTitle(city:string,title:string):boolean {
@@ -115,9 +133,12 @@ export function parseSuccessFactorsListing(html:string,board:SuccessFactorsBoard
     observedUrls.push(url);
     const country=countrySuffix(rawLocation);
     if(country&&country.code!=='ES') return [];
+    if(board.sourceId==='successfactors-kpmg'&&/\bAD\d{3}\b/iu.test(rawLocation))return [];
     const title=textOf(link);
     if(!title) throw new TypeError('Título SuccessFactors ausente');
-    return [{url,title,listedDate:dateCell?textOf(dateCell):'',...locationParts(rawLocation)}];
+    const listedLocations=explicitListedLocations(rawLocation);
+    return [{url,title,listedDate:dateCell?textOf(dateCell):'',...(verifiedKpmgLocation(rawLocation,board)??locationParts(rawLocation)),
+      ...(listedLocations?{listedLocations}:{})}];
   });
   const label=descendants(document,element=>tile?attribute(element,'id')==='tile-search-results-label':hasClass(element,'paginationLabel'))[0];
   const total=label?/(?:\bde\b|\bof\b|\bsur\b)\s+(\d(?:[\d.,\s]*\d)?)\b/iu.exec(textOf(label))?.[1]:null;
@@ -150,9 +171,22 @@ export function adaptSuccessFactorsDetail(
   const remote=/\b(remot[oa]|teletrabajo|remote)\b/i.test(
     `${offer.city} ${offer.title} ${board.remoteFromDescription===false?'':paragraphs.join(' ')}`,
   );
-  const eligibleCity=!board.requireCityMentionInTitle||cityMentionedInTitle(offer.city,offer.title);
-  const resolved=!offer.ambiguousLocation&&!remote&&eligibleCity?resolveCity(offer.city):null;
-  const hintedProvince=offer.provinceHint?canonicalSpanishProvince(offer.provinceHint):canonicalSpanishProvince(offer.city);
+  const namedWorkplace=board.sourceId==='successfactors-ilunion'
+    ?paragraphs.flatMap(paragraph=>[...paragraph.matchAll(/\ben\s+([\p{Lu}][\p{Lu}\s'-]{1,45})\s*\(([^)]+)\)/gu)])
+      .map(match=>({city:match[1]!.trim(),province:canonicalSpanishProvince(match[2]!.trim())}))
+      .find(value=>value.province&&cityMentionedInTitle(value.city,offer.title)):null;
+  const workplace=namedWorkplace&&resolveCity(namedWorkplace.city,namedWorkplace.province!.name);
+  const labelledPlace=resolveLocationFields(document,resolveCity)[0]??paragraphs.map(paragraph=>
+    /^\s*Centro de trabajo\s*:\s*[^()]{1,90}\(([^()]{1,60})\)/iu.exec(paragraph)?.[1]?.trim())
+    .filter((value):value is string=>Boolean(value))
+    .map(value=>{
+      const [city,provinceName,...rest]=value.split(',').map(part=>part.trim());
+      const province=provinceName?canonicalSpanishProvince(provinceName):null;
+      return city&&!rest.length&&(!provinceName||province)?resolveCity(city,province?.name):null;
+    }).find(Boolean);
+  const city=labelledPlace?.city??workplace?.city??offer.city;
+  const resolved=labelledPlace??(!offer.ambiguousLocation?workplace??resolveCity(city,offer.provinceHint??undefined):null);
+  const hintedProvince=labelledPlace?canonicalSpanishProvince(labelledPlace.province):offer.provinceHint?canonicalSpanishProvince(offer.provinceHint):canonicalSpanishProvince(city);
   const coherentProvince=!hintedProvince||hintedProvince.name===resolved?.province;
   const verified=coherentProvince?resolved:null;
   const location=verified?.location?{
@@ -162,7 +196,7 @@ export function adaptSuccessFactorsDetail(
   return {
     kind:'job',sourceId:board.sourceId,source:board.sourceLabel,
     id:`${board.idPrefix??`SUCCESSFACTORS-${board.sourceId.toUpperCase()}`}-${id}`,title:offer.title,employer:board.employer,
-    city:offer.city,province:verified?.province??hintedProvince?.name??'Sin verificar',region:verified?.region??hintedProvince?.region??'España',
+    city,province:verified?.province??hintedProvince?.name??'Sin verificar',region:verified?.region??hintedProvince?.region??'España',
     category:board.category,categoryLabel:board.categoryLabel,regime:remote?'Remoto':'Oferta de empleo',places:null,
     paragraphs,sourceUrl:offer.url,publishedAt:new Date(posted).toISOString().slice(0,10),checkedAt,
     closingDate:null,salary:null,applicationRegistration:'external_required',selection:null,location,
@@ -234,9 +268,14 @@ export async function fetchSuccessFactorsOffers(
       const html=await fetchPage(offer.url);
       if(board.skipVerifiedClosed&&isVerifiedClosedDetail(html)) return null;
       if(board.skipEmptyDescription&&isVerifiedEmptyDescription(html)) return null;
-      return adaptSuccessFactorsDetail(offer,html,checkedAt,resolveCity,board);
+      const job=adaptSuccessFactorsDetail(offer,html,checkedAt,resolveCity,board);
+      const fieldLocations=resolveLocationFields(documentOf(html),resolveCity);
+      if(fieldLocations.length>1)return replicateJobAtLocations(job,fieldLocations.map(place=>({city:place.city,provinceHint:place.province})),resolveCity);
+      if(!offer.listedLocations)return [job];
+      const locations=offer.listedLocations.filter(city=>resolveCity(city));
+      return locations.length?replicateJobAtLocations(job,locations.map(city=>({city})),resolveCity):[job];
     }));
-    jobs.push(...batch.filter((job):job is PublicJob=>job!==null));
+    jobs.push(...batch.filter((entries):entries is PublicJob[]=>entries!==null).flat());
   }
   if(!jobs.length) throw new TypeError('Sin ofertas SuccessFactors vigentes verificables');
   return jobs;

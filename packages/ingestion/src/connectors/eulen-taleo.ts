@@ -1,4 +1,5 @@
 import type {CityResolver} from './bizneo.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 import type {PublicJob} from '../model.ts';
 import {canonicalSpanishProvince} from '../national-geography.ts';
 import {attribute,descendants,documentOf,textOf,type HtmlElement} from './html-dom.ts';
@@ -99,7 +100,7 @@ function provinceOf(offer:EulenTaleoOffer):ReturnType<typeof canonicalSpanishPro
   return provinces.length===1?provinces[0]!:null;
 }
 
-export function adaptEulenTaleoDetail(offer:EulenTaleoOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob|null {
+export function adaptEulenTaleoDetail(offer:EulenTaleoOffer,html:string,checkedAt:string,resolveCity:CityResolver):PublicJob[]|null {
   const id=offer.contestNo;
   if(typeof id!=='string'||!/^\d[A-Z0-9]{5,15}$/.test(id))throw new TypeError('ID Taleo Eulen inválido');
   if(typeof offer.jobId!=='string'||!/^\d+$/.test(offer.jobId))throw new TypeError('ID interno Taleo Eulen inválido');
@@ -120,11 +121,12 @@ export function adaptEulenTaleoDetail(offer:EulenTaleoOffer,html:string,checkedA
   const paragraphs=[value('ID1404'),value('ID1462')].filter(Boolean);
   if(!paragraphs.length)paragraphs.push(`Oferta publicada por Grupo Eulen en ${province.name}.`);
   const sourceUrl=`https://eulen.taleo.net/careersection/eul_career_site/jobdetail.ftl?job=${id}&lang=es`;
-  return {kind:'job',sourceId,source:'Grupo Eulen · Taleo oficial',id:`EULEN-TALEO-${id}`,title,employer:'Grupo Eulen',
+  const job:PublicJob={kind:'job',sourceId,source:'Grupo Eulen · Taleo oficial',id:`EULEN-TALEO-${id}`,title,employer:'Grupo Eulen',
     city:resolved?.city??city,province:province.name,region:province.region,category:'servicios',categoryLabel:'Servicios y comercio',
     regime:'Oferta de empleo',places:null,paragraphs,sourceUrl,publishedAt:dateFromSpanish(dateText.slice(0,10),'Eulen Taleo'),
     checkedAt,closingDate:null,salary:null,applicationRegistration:'external_required',selection:null,
     location:resolved?.location??null};
+  return replicateJobAtLocations(job,cities.map(city=>({city,provinceHint:province.name})),resolveCity);
 }
 
 function safeCookieHeaders(response:Response):string {
@@ -206,9 +208,9 @@ export async function fetchEulenTaleoOffers(checkedAt:string,resolveCity:CityRes
       throw last instanceof Error?last:new Error('Ficha Eulen no disponible');
     }));
     for(let offset=0;offset<batch.length;offset++) {
-      const job=adaptEulenTaleoDetail(batch[offset]!,details[offset]!,checkedAt,resolveCity);
-      if(!job)throw new TypeError(`Ficha Eulen sin datos verificables: ${String(batch[offset]?.contestNo)}`);
-      jobs.push(job);
+      const entries=adaptEulenTaleoDetail(batch[offset]!,details[offset]!,checkedAt,resolveCity);
+      if(!entries)throw new TypeError(`Ficha Eulen sin datos verificables: ${String(batch[offset]?.contestNo)}`);
+      jobs.push(...entries);
     }
   }
   return jobs;

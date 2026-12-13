@@ -13,7 +13,7 @@ test('Oficios técnicos presenta una sola área e incluye los códigos históric
     {id:'iss',title:'Mantenimiento',employer:'ISS',city:'Madrid',province:'Madrid',region:'Madrid',category:'oficios',categoryLabel:'Oficios técnicos',location:{point:[-3.7,40.4]}},
     {id:'boe',title:'Electricista',employer:'BOE',city:'Madrid',province:'Madrid',region:'Madrid',category:'tecnico',categoryLabel:'Oficios técnicos',location:{point:[-3.7,40.4]}},
   ];
-  const catalog={checkedAt:'2026-12-01T04:01:12Z',calls:jobs};
+  const catalog={checkedAt:'2026-12-01T04:01:12Z',calls:jobs.map(job=>({...job,paragraphs:['Detalle de prueba']}))};
   try{
     const path=join(directory,'calls.json');
     await writeFile(path,JSON.stringify(catalog));

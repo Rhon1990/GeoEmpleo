@@ -1,3 +1,4 @@
+import {initializeConsentedPageAnalytics} from './analytics.mjs?v=20261213-coverage';
 import {isPoint} from './geography.mjs';
 import {loadSdk} from './google-map.mjs';
 
@@ -137,7 +138,7 @@ function formValues(form) {
   return values;
 }
 
-export function initializePublish(doc=document,{fetchImpl=fetch,clipboard=navigator.clipboard}={}) {
+export function initializePublish(doc=document,{fetchImpl=fetch,track=()=>{},clipboard=navigator.clipboard}={}) {
   const form=doc.querySelector('#publish-form');
   const status=doc.querySelector('#form-status');
   const salaryMode=form.elements.salaryMode;
@@ -172,6 +173,7 @@ export function initializePublish(doc=document,{fetchImpl=fetch,clipboard=naviga
   doc.querySelector('#locality-results').setAttribute('role','listbox');
 
   const searchPlaces=async()=>{
+    track('publish_search_locality');
     const input=doc.querySelector('#locality-search');
     const results=doc.querySelector('#locality-results');
     const query=input.value.trim();
@@ -185,7 +187,7 @@ export function initializePublish(doc=document,{fetchImpl=fetch,clipboard=naviga
       for(const place of places){
         const button=doc.createElement('button');button.type='button';button.className='secondary';button.textContent=place.label;button.setAttribute('role','option');
         button.addEventListener('click',()=>{
-          input.value=place.label;
+          track('publish_select_locality');input.value=place.label;
           form.elements.city.value=place.name;
           form.elements.province.value=place.province;
           const point=[place.longitude,place.latitude];
@@ -201,7 +203,7 @@ export function initializePublish(doc=document,{fetchImpl=fetch,clipboard=naviga
   doc.querySelector('#locality-search').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();void searchPlaces();}});
 
   doc.querySelector('#open-picker').addEventListener('click',async()=>{
-    const host=doc.querySelector('#location-map');host.hidden=false;
+    track('publish_open_map');const host=doc.querySelector('#location-map');host.hidden=false;
     status.textContent='Cargando el mapa…';
     try{
       if(!picker){
@@ -217,6 +219,7 @@ export function initializePublish(doc=document,{fetchImpl=fetch,clipboard=naviga
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(!form.reportValidity())return;
+    track('publish_submit');
     const button=doc.querySelector('#submit-offer');button.disabled=true;status.textContent='Enviando la oferta para revisión…';
     try{
       const payload=buildSubmissionPayload(formValues(form),selection.snapshot().point);
@@ -224,15 +227,20 @@ export function initializePublish(doc=document,{fetchImpl=fetch,clipboard=naviga
       const link=buildManagementLink(window.location.origin,created);
       doc.querySelector('#management-link').value=link;
       doc.querySelector('#manage-now').href=link;
-      form.hidden=true;doc.querySelector('#created').hidden=false;
-    }catch(error){status.textContent=error.message;button.disabled=false;}
+      form.hidden=true;doc.querySelector('#created').hidden=false;track('publish_success');
+    }catch(error){track('publish_error');status.textContent=error.message;button.disabled=false;}
   });
   doc.querySelector('#copy-link').addEventListener('click',async()=>{
-    const input=doc.querySelector('#management-link');
+    track('publish_copy_link');const input=doc.querySelector('#management-link');
     try{await clipboard.writeText(input.value);doc.querySelector('#copy-link').textContent='Enlace copiado';}
     catch{input.select();status.textContent='No se pudo copiar automáticamente. Copia el enlace seleccionado.';}
   });
   return {selection,searchPlaces};
 }
 
-if(typeof document!=='undefined')initializePublish();
+if(typeof document!=='undefined'){
+  let ready;
+  const track=action=>{ready??=initializeConsentedPageAnalytics();void ready.then(controller=>controller.track('ui_action',{action}));};
+  initializePublish(document,{track});
+  ready??=initializeConsentedPageAnalytics();
+}

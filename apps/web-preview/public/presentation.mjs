@@ -103,8 +103,11 @@ export function resultSummary(results) {
  const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
  return `${format(known)} plazas indicadas${unknown?` · ${format(unknown)} ${unknown===1?'oferta sin cifra de plazas':'ofertas sin cifra de plazas'}`:''}`;
 }
-/** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,inventoryTotal?:number,inventoryMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null}} [options] */
-export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radiusCount=null}={}) {
+export function resultSummaryForView(results,mapResults,{withoutLocation=false,mapAvailable=false}={}) {
+ return resultSummary(withoutLocation||!mapAvailable?results:mapResults);
+}
+/** @param {{total:number,catalogTotal?:number,catalogMappedTotal?:number,inventoryTotal?:number,inventoryMappedTotal?:number,mapJobs?:unknown[]}|null} page @param {{hasBounds?:boolean,radiusKm?:number|null,radiusCount?:number|null,withoutLocation?:boolean}} [options] */
+export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radiusCount=null,withoutLocation=false}={}) {
  if(!page)return {title:'Cargando oportunidades…',scope:''};
  const format=value=>new Intl.NumberFormat('es-ES',{useGrouping:'always'}).format(value);
  const total=page.catalogTotal??page.total;
@@ -112,6 +115,10 @@ export function resultCountPresentation(page,{hasBounds=false,radiusKm=null,radi
  const inventoryMapped=page.inventoryMappedTotal??page.catalogMappedTotal??page.mapJobs?.length??0;
  const inventoryUnmapped=Math.max(0,inventoryTotal-inventoryMapped);
  const totalLabel=`${format(inventoryTotal)} ${inventoryTotal===1?'oferta':'ofertas'} en total`;
+ if(withoutLocation) {
+  const parts=[totalLabel,`${format(inventoryMapped)} con ubicación verificable`,`${format(inventoryUnmapped)} sin punto en el mapa`];
+  return {title:`${format(page.total)} ${page.total===1?'oferta':'ofertas'} sin punto en el mapa`,scope:parts.join(' · ')};
+ }
  if(radiusKm!==null&&radiusCount!==null) {
   const title=`${format(radiusCount)} ${radiusCount===1?'oferta real':'ofertas reales'} a ${format(radiusKm)} km${hasBounds?' en la zona visible':''}`;
   const parts=[totalLabel,`${format(inventoryMapped)} con ubicación verificable`];
@@ -150,7 +157,7 @@ export function jobPresentation(call) {
  paragraphHeading:isFactualSummary?'Datos básicos de la oferta':'Texto del anuncio publicado',
  note:isFactualIntermediary?'Este es un resumen elaborado por GeoEmpleo360 a partir de datos básicos del listado de Michael Page. Consulta en el origen los requisitos completos, la vigencia y la candidatura.':isFactualSummary?'Este es un resumen elaborado por GeoEmpleo360 a partir de datos básicos del portal oficial. Consulta en el origen los requisitos completos, la vigencia y la candidatura.':isDirect?'Usa el contacto publicado por el anunciante. GeoEmpleo360 revisa el contenido antes de mostrarlo, pero no verifica de forma independiente la identidad, la ubicación ni las condiciones.':isPublic?'El anuncio remite a las bases del proceso. Consulta allí requisitos, solicitud y posibles cambios. El plazo se reproduce sin calcular una fecha de cierre.':'Mostramos el texto facilitado por la fuente; algunas publicaciones solo incluyen un resumen. Consulta en el origen los requisitos completos y la vigencia. La solicitud se realiza fuera de GeoEmpleo360 y puede requerir identificación o registro.',
  salaryLabel:isDirect?salaryLabel(call.salary):isPublic?'Salario no publicado':'Retribución: consulta la descripción',
- locationLabel:isDirect?'Punto declarado por el anunciante; no verificado por GeoEmpleo360':call.location?'Municipio aproximado; no dirección exacta':'Sin coordenadas verificadas',
+ locationLabel:isDirect?'Punto declarado por el anunciante; no verificado por GeoEmpleo360':call.location?.precision==='region'?'Punto de referencia provincial; no es la sede ni una dirección exacta':call.location?'Municipio aproximado; no dirección exacta':'Sin coordenadas verificadas',
  provenance:isDirect?'Contenido y punto facilitados por el anunciante y revisados antes de publicarse.':isPublic?'El título corto y el área son adaptación editorial. Reproducción informativa sin carácter oficial.':`Origen de los datos: ${source}. La etiqueta de anunciante identifica al publicador; no identifica necesariamente a la empresa contratante. Consulta la descripción original. Clasificación de GeoEmpleo360; sin vínculo de patrocinio.`};
 }
 export const detailBadge=call=>`Oferta real · ${jobPresentation(call).source}`;

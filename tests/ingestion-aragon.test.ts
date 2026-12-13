@@ -149,7 +149,7 @@ test('candidate registry cannot be explicitly published by daily runner', async 
   try {
     const catalogPath = join(directory, 'calls.json');
     const reportPath = join(directory, 'latest.json');
-    const catalog = JSON.stringify({ calls: [{ id: 'existing' }] });
+    const catalog = JSON.stringify({ calls: [{ id: 'existing',paragraphs:['Detalle de prueba'] }] });
     await writeFile(catalogPath, catalog);
     let requests = 0;
     await assert.rejects(runDaily({ catalogPath, reportPath, placesPath: '', checkedAt,

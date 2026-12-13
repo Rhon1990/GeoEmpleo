@@ -23,6 +23,9 @@ export async function buildStaticSite({sourceDir,placesGzipPath,outputDir,config
   try{analyticsConfig=JSON.parse(await readFile(analyticsConfigPath,'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
   await rm(outputDir,{recursive:true,force:true});
   await cp(sourceDir,outputDir,{recursive:true,filter:path=>!excluded.has(basename(path))});
+  const privacyPath=join(outputDir,'privacy.html');
+  try{await writeFile(privacyPath,(await readFile(privacyPath,'utf8')).replace(/ nonce="__CSP_NONCE__"/g,''));}
+  catch(error){if(error.code!=='ENOENT')throw error;}
   await rename(join(outputDir,'data','calls.json'),join(outputDir,'data','calls-full.json'));
   const detailShardSize=100;
   const detailsDir=join(outputDir,'data','job-details');

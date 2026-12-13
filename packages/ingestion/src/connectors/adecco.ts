@@ -28,16 +28,16 @@ function listedJob(input:ListingJob,checkedAt:string,resolveCity:CityResolver):P
     !url.pathname.startsWith('/oferta-empleo/'))throw new TypeError('URL Adecco no autorizada');
   const city=typeof input.cityName==='string'&&input.cityName.trim()?input.cityName.trim():'Ubicación no indicada';
   const province=typeof input.stateName==='string'?canonicalSpanishProvince(input.stateName):null;
-  const resolved=province?resolveCity(city,province.name):null;
+  const resolved=province?resolveCity(city,province.name):resolveCity(city);
   const coherent=resolved?.province===province?.name;
   const positions=typeof input.numberOfPositions==='number'&&Number.isSafeInteger(input.numberOfPositions)&&input.numberOfPositions>0?input.numberOfPositions:null;
   return {kind:'job',sourceId,source:'Adecco · portal oficial',id:`ADECCO-${input.jobId.toUpperCase()}`,
-    title:input.jobTitle.trim(),employer:'Adecco',city,province:province?.name??'Sin verificar',region:province?.region??'España',
+    title:input.jobTitle.trim(),employer:'Adecco',city,province:province?.name??resolved?.province??'Sin verificar',region:province?.region??resolved?.region??'España',
     category:'otros',categoryLabel:'Otros sectores',regime:'Oferta de empleo',places:positions,
     paragraphs:[`Oferta publicada por Adecco para ${city}.`,'Consulta las funciones, requisitos y condiciones en la ficha original.'],
     sourceUrl:`${adeccoListingUrl}/${input.jobId.toLowerCase()}`,publishedAt:dateInSpain(input.postedDate),checkedAt,closingDate:input.postingEndDate.slice(0,10),
     salary:null,applicationRegistration:'external_required',selection:null,
-    location:coherent?resolved?.location??null:null};
+    location:province&&!coherent?null:resolved?.location??null};
 }
 
 async function fetchPage(range:number,checkedAt:string,fetchImpl:typeof fetch) {

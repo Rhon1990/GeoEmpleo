@@ -1,9 +1,9 @@
 const consentKey='geoempleo-analytics-consent';
 const eventNames=new Set(['page_view','search_submitted','search_no_results','map_no_results','filter_used','offer_detail_opened','offer_original_clicked','map_action','saved_search_opened','saved_offer_opened','ui_action']);
-const filterTypes=new Set(['category','employer','territory','community','province','locality','distance','modality','schedule','contract']);
+const filterTypes=new Set(['category','employer','territory','community','province','locality','distance','modality','schedule','contract','without_location']);
 const mapActions=new Set(['show_map','search_visible_area','use_my_location','show_spain','choose_zone']);
-const uiActions=new Set(['open_location_filter','open_distance_filter','open_mobile_filters','open_favorites','show_today_offers','hide_today_offers','clear_filters','show_map_view','show_offers_view']);
-const routes=new Set(['/','/publicar']);
+const uiActions=new Set(['open_location_filter','open_distance_filter','open_mobile_filters','open_favorites','show_today_offers','hide_today_offers','clear_filters','show_map_view','show_offers_view','save_offer','remove_saved_offer','share_offer','share_offer_completed','share_offer_failed','open_offer_location','open_offer_options','open_help','start_exploring','open_about','open_site_menu','open_privacy','open_sources','open_publish','close_detail','recover_results','publish_search_locality','publish_select_locality','publish_open_map','publish_submit','publish_success','publish_error','publish_copy_link','manage_loaded','manage_error','manage_withdraw','manage_withdraw_success','seo_search','seo_original','return_home']);
+const routes=new Set(['/','/publicar','/gestionar','/privacy.html','/empleo/']);
 
 export const isProductionAnalyticsHost=host=>['geoempleo360.com','www.geoempleo360.com'].includes(host);
 export function isAdministrativeReferrer(referrer) {
@@ -15,6 +15,7 @@ function validConfig(config) {
 }
 
 function currentPagePath(location) {
+  if(location?.pathname?.startsWith('/empleo/'))return '/empleo/';
   return routes.has(location?.pathname)?location.pathname:'/';
 }
 
@@ -42,7 +43,7 @@ export function createAnalyticsController({config,storage=globalThis.localStorag
       loadedSdk.setConsent(null,consent('denied'));
       return loadedSdk.init({
         config:firebaseConfig,
-        analyticsConfig:{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false},
+        analyticsConfig:{page_location:'https://geoempleo360.com'+currentPagePath(location),page_referrer:'',send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false},
       });
     }).then(instance=>{if(instance)analytics=instance;return instance;}).catch(()=>{sdkPromise=null;loadedSdk=null;return null;});
     const instance=await sdkPromise;
@@ -132,4 +133,18 @@ export async function loadFirebaseAnalytics() {
     setCollectionEnabled:(analytics,enabled)=>analyticsSdk.setAnalyticsCollectionEnabled(analytics,enabled),
     logEvent:(analytics,name,params)=>analyticsSdk.logEvent(analytics,name,params),
   };
+}
+
+// Secondary pages reuse the stored choice; consent is managed from the homepage.
+export async function initializeConsentedPageAnalytics({location=globalThis.location,referrer=globalThis.document?.referrer,fetchImpl=globalThis.fetch,storage=globalThis.localStorage,loadSdk=loadFirebaseAnalytics}={}) {
+  const controller=createAnalyticsController({config:null,storage,loadSdk,location});
+  if(!isProductionAnalyticsHost(location?.hostname)||isAdministrativeReferrer(referrer)||controller.getPreference()!=='accepted')return controller;
+  try{
+    const response=await fetchImpl('/config.json');
+    if(!response.ok)return controller;
+    controller.setConfig((await response.json()).firebaseAnalytics);
+    await controller.initializeFromPreference();
+    await controller.track('page_view');
+  }catch{}
+  return controller;
 }

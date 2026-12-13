@@ -36,7 +36,7 @@ test('Sacyr captura todas las fichas españolas con identidad y municipio verifi
   assert.deepEqual(jobs[0]?.location?.point,[-3.7038,40.4168]);
 });
 
-test('Sacyr rechaza una ficha extranjera y conserva las multiubicación sin marcador',async()=>{
+test('Sacyr rechaza una ficha extranjera y replica cada sede española',async()=>{
   const title='Puesto verificado';
   const html=listing(card(11,title)+card(22,'Puesto extranjero'),2);
   const fetchImpl=(async(input:string|URL|Request)=>{
@@ -52,9 +52,11 @@ test('Sacyr rechaza una ficha extranjera y conserva las multiubicación sin marc
     const url=new URL(input instanceof Request?input.url:input);
     return new Response(url.pathname.startsWith('/jobs/11-')?detail(11,title,[place('Madrid'),place('Sevilla')]):onlySpain,{headers:{'content-type':'text/html'}});
   }) as typeof fetch;
-  const jobs=await fetchSacyrOffers(checkedAt,name=>name==='Madrid'?madrid:null,onlySpainFetch);
-  assert.equal(jobs[0]?.city,'Varias ubicaciones');
-  assert.equal(jobs[0]?.location,null);
+  const sevilla={...madrid,city:'Sevilla',province:'Sevilla',region:'Andalucía',location:{...madrid.location,point:[-5.99,37.39] as [number,number]}};
+  const jobs=await fetchSacyrOffers(checkedAt,name=>name==='Madrid'?madrid:name==='Sevilla'?sevilla:null,onlySpainFetch);
+  assert.deepEqual(jobs.map(job=>job.city),['Madrid','Sevilla']);
+  assert.equal(new Set(jobs.map(job=>job.id)).size,2);
+  assert.ok(jobs.every(job=>job.location&&job.sourceUrl===jobs[0]?.sourceUrl));
 });
 
 test('Sacyr rechaza enlaces externos y paginación incompleta',async()=>{

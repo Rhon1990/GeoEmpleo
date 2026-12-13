@@ -4,6 +4,8 @@ import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createJobStore} from '../apps/web-preview/job-store.mjs';
+import {createStaticDataFetch} from '../apps/web-preview/public/static-data.mjs';
+import {shareableOfferUrl,offerIdFromUrl} from '../apps/web-preview/public/search-share.mjs';
 const job=(id:string,point:number[]|null)=>({id,title:'Técnico de empleo',employer:'Anunciante',city:'Ciudad',province:'Provincia',region:'Región',category:'tecnico',categoryLabel:'Oficios técnicos',paragraphs:['Detalle completo'],source:'Fuente',location:point?{point}:null});
 async function fixture(run:(store:ReturnType<typeof createJobStore>,path:string)=>Promise<void>) {
  const dir=await mkdtemp(join(tmpdir(),'geoempleo-store-'));
@@ -26,6 +28,26 @@ test('valida coordenadas, duplicados y tamaño de parámetros antes de consultar
  for(const value of ['','NaN,37,0,39','-181,37,0,39','-2,40,0,39','-2,37,0','-2,,0,39']) await assert.rejects(store.query(new URLSearchParams({bounds:value})),/Parámetros/);
  await assert.rejects(store.query(new URLSearchParams('q=a&q=b')),/Parámetros/);
  await assert.rejects(store.query(new URLSearchParams({q:'x'.repeat(201)})),/Parámetros/);
+}));
+test('los IDs oficiales largos abren el detalle local, estático y compartido con un límite común',()=>fixture(async(store,path)=>{
+ const id='BIZNEO-'+('puesto-'.repeat(18))+'12345';
+ const catalog={checkedAt:'2026-12-13',calls:[job(id,[-1,38])]};
+ await writeFile(path,JSON.stringify(catalog));
+ assert.deepEqual((await store.detail(id))?.paragraphs,['Detalle completo']);
+ const staticFetch=createStaticDataFetch({fetchImpl:async()=>new Response(JSON.stringify(catalog))});
+ assert.equal((await (await staticFetch('/api/job?id='+id)).json()).id,id);
+ const shared=shareableOfferUrl('https://geoempleo360.com/',id);
+ assert.ok(shared);
+ assert.equal(offerIdFromUrl(shared!),id);
+ await assert.rejects(store.detail('x'.repeat(257)),/Parámetros/);
+ await assert.rejects(staticFetch('/api/job?id='+('x'.repeat(257))),/ID inválido/);
+ assert.equal(shareableOfferUrl('https://geoempleo360.com/','x'.repeat(257)),null);
+}));
+test('rechaza un índice de búsqueda sin textos completos antes de servir tarjetas',()=>fixture(async(store,path)=>{
+ const indexed={...job('indexed',[-1,38]),paragraphs:undefined};
+ await writeFile(path,JSON.stringify({checkedAt:'2026-12-13',calls:[indexed]}));
+ await assert.rejects(store.query(new URLSearchParams()),/catálogo completo.*calls-full\.json/i);
+ await assert.rejects(store.detail('indexed'),/catálogo completo.*calls-full\.json/i);
 }));
 test('limita la transferencia y detecta cambios de snapshot sin reiniciar',()=>fixture(async(store,path)=>{
  await writeFile(path,JSON.stringify({checkedAt:'2026-10-16',calls:Array.from({length:350},(_,i)=>job(`job-${i}`,[-1,38]))}));

@@ -2,6 +2,7 @@ import type { PlaceResolver } from '../geography.ts';
 import type { PublicJob } from '../model.ts';
 import { canonicalSpanishProvince } from '../national-geography.ts';
 import { record, requiredText, sanitizedParagraphs } from './shared.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 
 export interface LeverBoard {
   readonly sourceId: string;
@@ -49,12 +50,14 @@ export function adaptLeverOffers(
     if (offer.hostedUrl !== expectedUrl) throw new TypeError('URL Lever no corresponde a la publicación');
     const categories = record(offer.categories, 'categorías Lever');
     const locationLabel = requiredText(categories.location, 'ubicación Lever');
-    const location = spanishLocation(locationLabel, board);
-    if (!location) continue;
     const allLocations = categories.allLocations;
     if (allLocations !== undefined && (!Array.isArray(allLocations) || !allLocations.every(item => typeof item === 'string'))) {
       throw new TypeError('Localidades Lever inválidas');
     }
+    const declared=Array.isArray(allLocations)&&allLocations.length?allLocations:[locationLabel];
+    const locations=declared.map(label=>spanishLocation(label,board)).filter((location):location is NonNullable<typeof location>=>location!==null);
+    if(!locations.length)continue;
+    const location=locations[0]!;
     const createdAt = offer.createdAt;
     if (typeof createdAt !== 'number' || !Number.isSafeInteger(createdAt) || createdAt <= 0
       || createdAt > Date.parse(checkedAt) + 86_400_000) throw new TypeError('Fecha Lever inválida');
@@ -71,7 +74,7 @@ export function adaptLeverOffers(
     const multipleLocations = Array.isArray(allLocations) && allLocations.length !== 1;
     const remote = offer.workplaceType === 'remote';
     if (multipleLocations) paragraphs.unshift(`Otras ubicaciones declaradas: ${allLocations.join(' · ')}`);
-    jobs.push({
+    const job:PublicJob={
       kind: 'job', sourceId: board.sourceId, source: `${board.employer} · Lever`,
       id: `LEVER-${board.boardToken.toUpperCase()}-${id}`, title: requiredText(offer.text, 'título Lever'),
       employer: board.employer, city: location.city, province: location.province.name,
@@ -82,8 +85,15 @@ export function adaptLeverOffers(
       publishedAt: new Date(createdAt).toISOString().slice(0, 10), checkedAt,
       closingDate: null, salary: null, applicationRegistration: 'external_required',
       selection: null,
-      location: remote || multipleLocations ? null : resolve(location.city, location.province.name),
-    });
+      location: null,
+    };
+    jobs.push(...replicateJobAtLocations(job,locations.map(site=>({city:site.city,provinceHint:site.province.name})),
+      (city,provinceHint)=>{
+        const province=canonicalSpanishProvince(provinceHint??'');
+        if(!province)return null;
+        const point=resolve(city,province.name);
+        return point?{city,province:province.name,region:province.region,location:point}:null;
+      }));
   }
   return jobs;
 }

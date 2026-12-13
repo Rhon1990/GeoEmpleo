@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {fetchWorkdayTransport} from '../workday-transport.ts';
 import {fetchCurlHtml} from '../curl-html.ts';
+import {replicateJobAtLocations} from './location-replicas.ts';
 
 export const workdaySpainId='bd34c524a6a04ae6915f5d96fa086199';
 export const repsolListingUrl='https://repsol.wd3.myworkdayjobs.com/es/Repsol?Country='+workdaySpainId;
@@ -49,6 +50,15 @@ function parseWorkdayLocations(input:unknown,board:WorkdayBoard,offer:ListedOffe
  const externalUrl=new URL(info.externalUrl);
  const expectedPaths=[`/${board.site}${offer.path}`,`/es/${board.site}${offer.path}`];
  if(externalUrl.protocol!=='https:'||externalUrl.hostname!==board.host||externalUrl.port||externalUrl.username||externalUrl.password||externalUrl.search||externalUrl.hash||!expectedPaths.includes(externalUrl.pathname)) throw new TypeError('URL de detalle Workday no autorizada');
+ const requisition=info.jobRequisitionLocation;
+ const countries=[info.country,requisition&&typeof requisition==='object'?(requisition as Record<string,unknown>).country:null];
+ for(const value of countries){
+  if(!value||typeof value!=='object')continue;
+  const country=value as Record<string,unknown>;
+  if(typeof country.alpha2Code==='string'&&country.alpha2Code.toUpperCase()!=='ES')return [];
+  if(typeof country.id==='string'&&country.id!==workdaySpainId)return [];
+  if(typeof country.descriptor==='string'&&!/^(?:Spain|España|ES)$/i.test(country.descriptor.trim()))return [];
+ }
  const values=[info.location,...(Array.isArray(info.additionalLocations)?info.additionalLocations:[])];
  if(values.length<2||values.length>50||values.some(value=>typeof value!=='string'||!value.trim())) throw new TypeError('Ubicaciones Workday inválidas');
  return [...new Set((values as string[]).map(value=>value.trim()))];
@@ -158,5 +168,12 @@ export async function fetchPwcOffers(checkedAt:string,resolveCity:CityResolver,f
  const html=fetchImpl===fetch?await fetchCurlHtml(pwcListingUrl,'www.pwc.es'):await retryTransient(()=>fetchHtml(pwcListingUrl,{fetchImpl}));
  const offers=parsePwcListing(html);
  if(!offers.length) throw new TypeError('Sin ofertas PwC españolas');
- return offers.map(offer=>adaptOfficialListing(offer,pwcBoard,checkedAt,resolveCity));
+ return offers.flatMap(offer=>{
+  const job=adaptOfficialListing(offer,pwcBoard,checkedAt,resolveCity);
+  if(!offer.multiple)return [job];
+  const locations=offer.city.split(/\s*·\s*|\s*[,;]\s*/).filter(Boolean)
+    .filter(city=>resolveCity(city))
+    .map(city=>({city}));
+  return locations.length?replicateJobAtLocations(job,locations,resolveCity):[job];
+ });
 }

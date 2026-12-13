@@ -37,3 +37,11 @@ test('Adecco descarta registros extranjeros y rechaza una página incompleta',as
  const broken=(async()=>response([offer(1)],11,0)) as typeof fetch;
  await assert.rejects(fetchAdeccoOffers(checkedAt,()=>madrid,broken),/página|paginación/i);
 });
+
+test('Adecco verifica un municipio único aunque el campo provincial no sea canónico',async()=>{
+ const fetchImpl=(async()=>response([offer(1,{cityName:'San Miguel de Abona',stateName:'Tenerife'})],1,0)) as typeof fetch;
+ const city={city:'San Miguel de Abona',province:'Santa Cruz de Tenerife',region:'Canarias',location:{point:[-16.61,28.10] as [number,number],precision:'municipality' as const,sourceUrl:'https://example.org/san-miguel',sourceUpdatedAt:null,note:'aproximado'}};
+ const [job]=await fetchAdeccoOffers(checkedAt,(name,hint)=>name==='San Miguel de Abona'&&!hint?city:null,fetchImpl);
+ assert.deepEqual(job?.location?.point,[-16.61,28.10]);
+ assert.equal(job?.province,'Santa Cruz de Tenerife');
+});
